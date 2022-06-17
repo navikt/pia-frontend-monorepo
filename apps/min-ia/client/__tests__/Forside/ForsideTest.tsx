@@ -17,12 +17,6 @@ beforeEach(() => {
   window.location = { assign: jest.fn() };
 });
 
-it("triggers sidevisning-event at page load", async () => {
-  render(<Forside harNoenOrganisasjoner={true} />);
-  expect(logEvent).toBeCalledTimes(1);
-  expect(logEvent).toHaveBeenCalledWith("sidevisning");
-});
-
 it("sender navigere-event ved klikk på lenke til statistikksiden", async () => {
   const user = userEvent.setup();
   render(<Forside harNoenOrganisasjoner={true} />);
@@ -33,7 +27,7 @@ it("sender navigere-event ved klikk på lenke til statistikksiden", async () => 
   });
   await user.click(statistikklenke);
 
-  expect(logEvent).toBeCalledTimes(2);
+  expect(logEvent).toBeCalledTimes(1);
   expect(logEvent).toHaveBeenCalledWith("navigere", {
     destinasjon: "https://arbeidsgiver.labs.nais.io/sykefravarsstatistikk",
     lenketekst,
