@@ -1,21 +1,13 @@
-import { useEffect, useState } from "react";
-import {
-  hentAltinnOrganisasjoner,
-  RestAltinnOrganisasjoner,
-} from "../integrasjoner/altinnorganisasjon-api";
-import { RestStatus } from "../integrasjoner/rest-status";
+import { AltinnOrganisasjon } from "../integrasjoner/altinnorganisasjon-api";
 import { API_BASE_PATH } from "../utils/konstanter";
+import { predefinerteFeilmeldinger } from "../utils/logger";
+import { useRestRessursSWR } from "./useRestRessursSWR";
+import { RestRessurs } from "../integrasjoner/rest-status";
 
-export function useAltinnOrganisasjoner() {
-  const [restAltinnOrganisasjoner, setRestAltinnOrganisasjoner] =
-    useState<RestAltinnOrganisasjoner>({
-      status: RestStatus.IkkeLastet,
-    });
+export function useAltinnOrganisasjoner(): RestRessurs<AltinnOrganisasjon[]> {
+  const apiPath = `${API_BASE_PATH}/organisasjoner`;
+  const errorMessage =
+    predefinerteFeilmeldinger.feilVedHentingAvAltinnOrganisasjoner;
 
-  useEffect(() => {
-    hentAltinnOrganisasjoner(`${API_BASE_PATH}/organisasjoner`).then(
-      setRestAltinnOrganisasjoner
-    );
-  }, []);
-  return restAltinnOrganisasjoner;
+  return useRestRessursSWR<AltinnOrganisasjon[]>(apiPath, errorMessage);
 }
