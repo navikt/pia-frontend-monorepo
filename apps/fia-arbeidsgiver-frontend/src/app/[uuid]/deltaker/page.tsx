@@ -6,9 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function Deltaker() {
-  return (
-    <main>
-      Deltaker
-    </main>
-  );
+  return <main>Deltaker</main>;
 }
