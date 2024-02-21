@@ -8,6 +8,15 @@ export const metadata: Metadata = {
   description: "Her kan du delta på litt litt kartlegging da",
 };
 
-export default function Nesteside({ params }: { params: { uuid: string } }) {
-  return <NesteBody spørreundersøkelsesId={params.uuid} />;
+export default function Nesteside({
+  params,
+}: {
+  params: { uuid: string; sporsmalId: string };
+}) {
+  return (
+    <NesteBody
+      spørreundersøkelsesId={params.uuid}
+      spørsmålId={params.sporsmalId}
+    />
+  );
 }
