@@ -1,5 +1,4 @@
 import useSWR, { SWRConfiguration, SWRResponse } from "swr";
-import { antallDeltakereDTO } from "@/app/_types/antallDeltakereDTO";
 import { ETT_SEKUND_MS } from "@/utils/consts";
 
 export function useAntallDeltakere({
@@ -8,17 +7,10 @@ export function useAntallDeltakere({
 }: {
   vertId: string;
   spørreundersøkelseId: string;
-}): SWRResponse<antallDeltakereDTO> {
+}): SWRResponse<number> {
   const fetcher = (url: string) => {
     return fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        spørreundersøkelseId,
-        vertId,
-      }),
+      method: "GET",
     }).then((res) => {
       if (!res.ok) {
         throw new Error("Kunne ikke laste antall deltakere");
@@ -31,9 +23,8 @@ export function useAntallDeltakere({
     refreshInterval: ETT_SEKUND_MS,
     revalidateIfStale: true,
   };
-
-  return useSWR<antallDeltakereDTO>(
-    "/api/vert/antall-deltakere",
+  return useSWR<number>(
+    `/api/${spørreundersøkelseId}/vert/${vertId}/antall-deltakere`,
     fetcher,
     swrConfig,
   );
