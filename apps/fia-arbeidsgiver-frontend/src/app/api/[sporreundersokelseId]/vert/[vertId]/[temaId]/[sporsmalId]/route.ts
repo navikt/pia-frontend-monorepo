@@ -15,7 +15,7 @@ export async function GET(
   },
 ) {
   const fetcher = arbeidsgiverApiFetcherVert(
-    `vert/v2/${sporreundersokelseId}/${temaId}/${sporsmalId}`,
+    `vert/v2/${sporreundersokelseId}/${temaId}/sporsmal/${sporsmalId}`,
     vertId,
     req,
   );
