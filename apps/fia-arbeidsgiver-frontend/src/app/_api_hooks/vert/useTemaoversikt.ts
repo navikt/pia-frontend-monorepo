@@ -1,21 +1,22 @@
 import useSWR, { SWRResponse } from "swr";
-import { TemaoversiktDTO } from "@/app/_types/TemaoversiktDTO";
+import { TemaDto } from "@/app/_types/TemaDto";
 
 export function useTemaoversikt(
   spørreundersøkelseId: string,
   vertId: string,
-): SWRResponse<TemaoversiktDTO[]> {
+  temaId: number,
+): SWRResponse<TemaDto> {
   const fetcher = async (url: string) => {
     const res = await fetch(url, {
       method: "GET",
     });
     if (!res.ok) {
-      throw new Error("Kunne ikke laste oversikt over temaer");
+      throw new Error(`Kunne ikke laste tema ${temaId}`);
     }
     return res.json();
   };
-  return useSWR<TemaoversiktDTO[]>(
-    `/api/${spørreundersøkelseId}/vert/${vertId}`,
+  return useSWR<TemaDto>(
+    `/api/${spørreundersøkelseId}/vert/${vertId}/${temaId}`,
     fetcher,
   );
 }
