@@ -1,7 +1,7 @@
 import React from "react";
 import styled from "styled-components";
 import { useSearchParams } from "react-router-dom";
-import { HStack, Tabs } from "@navikt/ds-react";
+import { Tabs } from "@navikt/ds-react";
 import { SamarbeidshistorikkFane } from "./Samarbeidshistorikk/SamarbeidshistorikkFane";
 import { Virksomhetsoversikt } from "./Virksomhetsoversikt/Virksomhetsoversikt";
 import {
@@ -14,9 +14,6 @@ import { Virksomhet } from "../../domenetyper/virksomhet";
 import { useHentAktivSakForVirksomhet } from "../../api/lydia-api";
 import { StatistikkFane } from "./Statistikk/StatistikkFane";
 import { KartleggingFane } from "./Kartlegging/KartleggingFane";
-import { erIDev } from "../../components/Dekoratør/Dekoratør";
-import PlanFane from "./Plan/PlanFane";
-import { AdministrerIaProsesser } from "./Prosesser/AdministrerIaProsesser";
 import VirksomhetContext from "./VirksomhetContext";
 
 const Container = styled.div`
@@ -70,47 +67,39 @@ export const VirksomhetsVisning = ({ virksomhet }: Props) => {
         }
     }, [lasterIaSak]);
 
-    // TODO: Rydd opp i erIDev før produksjon
-
     return (
-        <VirksomhetContext.Provider value={{
-            virksomhet,
-            iaSak,
-            lasterIaSak,
-            fane,
-            setFane: oppdaterTabISearchParam,
-            kartleggingId,
-            setVisKonfetti,
-            visKonfetti,
-        }}>
+        <VirksomhetContext.Provider
+            value={{
+                virksomhet,
+                iaSak,
+                lasterIaSak,
+                fane,
+                setFane: oppdaterTabISearchParam,
+                kartleggingId,
+                setVisKonfetti,
+                visKonfetti,
+            }}
+        >
             <Container>
                 <Virksomhetsoversikt />
                 <br />
-                {erIDev && (
-                    <HStack gap="4">
-                        {iaSak && (
-                            <AdministrerIaProsesser
-                                orgnummer={virksomhet.orgnr}
-                                iaSak={iaSak}
-                            />
-                        )}
-                    </HStack>
-                )}
                 <Tabs
                     value={fane}
                     onChange={oppdaterTabISearchParam}
                     defaultValue="statistikk"
                 >
                     <Tabs.List style={{ width: "100%" }}>
-                        {!erIDev && <Tabs.Tab value="statistikk" label="Statistikk" />}
+                        <Tabs.Tab value="statistikk" label="Statistikk" />
                         {iaSak && (
                             <Tabs.Tab value="kartlegging" label="Kartlegging" />
                         )}
-                        {iaSak && erIDev && <Tabs.Tab value="plan" label="Plan" />}
                         {iaSak && (
-                            <Tabs.Tab value="ia-tjenester" label="IA-tjenester" />
+                            <Tabs.Tab
+                                value="ia-tjenester"
+                                label="IA-tjenester"
+                            />
                         )}
-                        {!erIDev && <Tabs.Tab value="historikk" label="Historikk" />}
+                        <Tabs.Tab value="historikk" label="Historikk" />
                     </Tabs.List>
                     <StyledPanel value="statistikk">
                         <StatistikkFane virksomhet={virksomhet} />
@@ -125,9 +114,6 @@ export const VirksomhetsVisning = ({ virksomhet }: Props) => {
                     </StyledPanel>
                     <StyledPanel value="ia-tjenester">
                         {iaSak && <LeveranseFane iaSak={iaSak} />}
-                    </StyledPanel>
-                    <StyledPanel value="plan">
-                        {iaSak && erIDev && <PlanFane iaSak={iaSak} />}
                     </StyledPanel>
                     <StyledPanel value="historikk">
                         <SamarbeidshistorikkFane orgnr={virksomhet.orgnr} />
