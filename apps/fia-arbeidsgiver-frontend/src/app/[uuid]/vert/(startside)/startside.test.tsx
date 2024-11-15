@@ -29,7 +29,7 @@ describe("Startside", () => {
   test("rett innhold blir tegnet opp", async () => {
     render(<Startside params={{ uuid: "uuid" }} />);
     const tittel = await screen.findByText(
-      "Målet for møtet er å sette retning og felles mål for IA-samarbeidet.",
+      "Psst! Har du med mobiltelefonen din?",
     );
     expect(tittel).toBeInTheDocument();
   });
@@ -46,11 +46,11 @@ describe("Startside", () => {
     });
     render(<Startside params={{ uuid: "uuid" }} />);
 
-    const komIGang = await screen.findByRole("button", { name: /Kom i gang/i });
+    const komIGang = await screen.findByRole("button", { name: /Start behovsvurderingen/i });
     act(() => komIGang.click());
     expect(pushFunction).toHaveBeenCalledTimes(1);
     expect(pushFunction).toHaveBeenCalledWith(
-      `../../uuid/vert/oversikt?loginModal=true`,
+      `./vert/introside`,
     );
   });
 
