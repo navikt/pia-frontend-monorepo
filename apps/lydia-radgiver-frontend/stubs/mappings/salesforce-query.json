@@ -9,6 +9,11 @@
       "Accept": {
         "contains": "application/json"
       }
+    },
+    "queryParameters": {
+      "q": {
+        "doesNotMatch": "(.*777666555.*$|.*IACooperation__c.*)"
+      }
     }
   },
   "response" : {
