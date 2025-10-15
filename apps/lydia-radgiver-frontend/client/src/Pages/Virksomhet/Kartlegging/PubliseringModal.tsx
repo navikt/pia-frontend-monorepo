@@ -2,19 +2,12 @@ import { BodyLong, Button, Heading, Modal } from "@navikt/ds-react";
 import React from "react";
 import { Spørreundersøkelse } from "../../../domenetyper/spørreundersøkelse";
 import { publiserSpørreundersøkelse } from "../../../api/lydia-api/dokumentpublisering";
-import { MutatorCallback, MutatorOptions } from "swr";
 
 interface PubliseringModalProps {
     open: boolean;
     setOpen: React.Dispatch<React.SetStateAction<boolean>>;
     spørreundersøkelse: Spørreundersøkelse;
-    hentBehovsvurderingPåNytt: <MutationData = Spørreundersøkelse[]>(
-        data?:
-            | Promise<Spørreundersøkelse[] | undefined>
-            | MutatorCallback<Spørreundersøkelse[]>
-            | Spørreundersøkelse[],
-        opts?: boolean | MutatorOptions<Spørreundersøkelse[], MutationData>,
-    ) => Promise<Spørreundersøkelse[] | MutationData | undefined>;
+    hentBehovsvurderingPåNytt: () => void;
 }
 
 export const PubliseringModal = ({
