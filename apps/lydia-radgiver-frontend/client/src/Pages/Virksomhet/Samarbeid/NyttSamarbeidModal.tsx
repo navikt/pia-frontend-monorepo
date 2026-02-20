@@ -16,7 +16,6 @@ import {
 } from "../../../api/lydia-api/virksomhet";
 import { nyHendelsePåSak } from "../../../api/lydia-api/sak";
 import { MAX_LENGDE_SAMARBEIDSNAVN } from "./EndreSamarbeidModal/EndreSamarbeidInnhold";
-import { useNavigate } from "react-router-dom";
 import { useHentSamarbeid } from "../../../api/lydia-api/spørreundersøkelse";
 import { Virksomhet } from "../../../domenetyper/virksomhet";
 import { EksternLenke } from "../../../components/EksternLenke";
@@ -63,7 +62,6 @@ export const NyttSamarbeidModal = ({
         samarbeidData?.find(
             (s) => s.navn?.toLowerCase() === navn.toLowerCase(),
         ) === undefined;
-    const navigate = useNavigate();
 
     const nyttSamarbeid = () => {
         const nyttNavn = navn.trim();
@@ -86,17 +84,7 @@ export const NyttSamarbeidModal = ({
             .then(() => {
                 hentAktivSakPåNytt();
                 hentHistorikkPåNytt();
-                hentSamarbeidPåNytt().then((alleSamarbeidListe) => {
-                    const sisteNyeSamarbeid = alleSamarbeidListe
-                        ?.filter((s) => s.navn === nyttNavn)
-                        .sort((a, b) => b.id - a.id)[0];
-
-                    navigate(
-                        sisteNyeSamarbeid
-                            ? `/virksomhet/${iaSak.orgnr}/sak/${iaSak.saksnummer}/samarbeid/${sisteNyeSamarbeid.id}`
-                            : `/virksomhet/${iaSak.orgnr}`,
-                    );
-                });
+                hentSamarbeidPåNytt();
             })
             .finally(lukkModal);
     };
