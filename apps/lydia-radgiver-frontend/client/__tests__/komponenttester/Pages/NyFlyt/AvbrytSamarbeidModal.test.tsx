@@ -19,6 +19,17 @@ const testSamarbeid: IaSakProsess = {
     opprettet: new Date("2025-01-01"),
 };
 
+const annetSamarbeid: IaSakProsess = {
+    id: 2,
+    saksnummer: "SAK-001",
+    navn: "Avdeling Oslo",
+    status: "AKTIV",
+    sistEndret: new Date("2025-01-01"),
+    opprettet: new Date("2025-01-01"),
+};
+
+const alleSamarbeid = [testSamarbeid, annetSamarbeid];
+
 const testIaSak: IASak = {
     saksnummer: "SAK-001",
     orgnr: "123456789",
@@ -33,13 +44,18 @@ const testIaSak: IASak = {
     lukket: false,
 };
 
-function renderModal(samarbeid?: IaSakProsess | null, iaSak?: IASak) {
+function renderModal(
+    samarbeid?: IaSakProsess | null,
+    iaSak?: IASak,
+    samarbeidListe?: IaSakProsess[],
+) {
     const ref = React.createRef<HTMLDialogElement>();
     const result = render(
         <AvbrytSamarbeidModal
             ref={ref}
             valgtSamarbeid={samarbeid}
             iaSak={iaSak}
+            alleSamarbeid={samarbeidListe ?? alleSamarbeid}
         />,
     );
     ref.current?.setAttribute("open", "");
@@ -122,5 +138,39 @@ describe("AvbrytSamarbeidModal", () => {
         const { container } = renderModal(testSamarbeid, testIaSak);
         const results = await axe(container);
         expect(results).toHaveNoViolations();
+    });
+
+    describe("bekreft-flyt når det er siste samarbeid", () => {
+        it("kaller ikke avsluttSamarbeidNyFlyt direkte og åpner bekreft-modal", async () => {
+            renderModal(testSamarbeid, testIaSak, [testSamarbeid]);
+            const [avbrytKnapp] = screen.getAllByRole("button", {
+                name: "Avbryt samarbeidet",
+            });
+            fireEvent.click(avbrytKnapp);
+            await waitFor(() => {
+                expect(avsluttSamarbeidMock).not.toHaveBeenCalled();
+                expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
+            });
+        });
+
+        it("kaller avsluttSamarbeidNyFlyt ved bekreftelse i bekreft-modalen", async () => {
+            renderModal(testSamarbeid, testIaSak, [testSamarbeid]);
+            const [, bekreftKnapp] = screen.getAllByRole("button", {
+                name: "Avbryt samarbeidet",
+                hidden: true,
+            });
+            fireEvent.click(bekreftKnapp);
+            await waitFor(() => {
+                expect(avsluttSamarbeidMock).toHaveBeenCalledWith(
+                    "123456789",
+                    "1",
+                    expect.objectContaining({
+                        id: 1,
+                        navn: "Avdeling Bergen",
+                        status: "AVBRUTT",
+                    }),
+                );
+            });
+        });
     });
 });
