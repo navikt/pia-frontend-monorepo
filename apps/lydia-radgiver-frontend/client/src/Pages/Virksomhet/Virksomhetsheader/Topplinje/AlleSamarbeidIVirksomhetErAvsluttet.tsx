@@ -17,10 +17,8 @@ import { Salesforcelenke } from "..";
 import { lokalDato } from "../../../../util/dato";
 import VurderVirksomhetKnapp from "./common/VurderVirksomhetKnapp";
 import { DocPencilIcon } from "@navikt/aksel-icons";
-import {
-    endrePlanlagtDatoNyFlyt,
-    useOversiktMutate,
-} from "../../../../api/lydia-api/nyFlyt";
+import { endrePlanlagtDatoNyFlyt } from "../../../../api/lydia-api/nyFlyt";
+import { useOversiktMutate } from "../../Debugside/Oversikt";
 
 export default function AlleSamarbeidIVirksomhetErAvsluttet({
     iaSak,

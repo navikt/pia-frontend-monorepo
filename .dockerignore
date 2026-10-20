@@ -1,0 +1,12 @@
+.git
+.github
+**/node_modules
+**/.env*
+**/env.local
+**/*.pem
+**/*.key
+**/coverage
+**/.test
+**/test-results
+**/playwright-report
+**/.next

@@ -10,6 +10,7 @@ const nextConfig = {
   reactStrictMode: true,
   basePath: "/forebygge-fravar",
   output: "standalone",
+  outputFileTracingRoot: path.resolve(path.dirname(__filename), "../.."),
   i18n: {
     locales: ["no"],
     defaultLocale: "no",

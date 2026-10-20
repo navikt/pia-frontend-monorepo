@@ -201,8 +201,8 @@ services:
 
   frackend:
     build:
-      context: server
-      dockerfile: Dockerfile.dev
+      context: ../..
+      dockerfile: apps/lydia-radgiver-frontend/server/Dockerfile.dev
     depends_on:
       - backend
       - valkey
@@ -213,6 +213,7 @@ services:
       NAIS_CLUSTER_NAME: compose
       SESSION_SECRET: secret
       CSRF_SECRET: csrf
+      COOKIE_SECRET: cookie
       OBO_TOKEN_ENC_KEY: bogus
       NAIS_NAMESPACE: pia
       LYDIA_API_URI: http://backend:8080
@@ -227,8 +228,7 @@ services:
       FIA_LESETILGANG_GROUP_ID: enlesetilgangGroupId
       TEAM_PIA_GROUP_ID: teamPiaGroupId
     volumes:
-      - ./server:/home/node/app
-      - /home/node/app/node_modules
+      - ./server:/home/node/app/apps/lydia-radgiver-frontend/server
     restart: unless-stopped
 
 volumes:

@@ -5,10 +5,8 @@ import {
     nyFlytBegrunnelseEnum,
     nyFlytÅrsakTypeEnum,
 } from "../../../../../domenetyper/domenetyper";
-import {
-    useOversiktMutate,
-    vurderSakNyFlyt,
-} from "../../../../../api/lydia-api/nyFlyt";
+import { vurderSakNyFlyt } from "../../../../../api/lydia-api/nyFlyt";
+import { useOversiktMutate } from "../../../Debugside/Oversikt";
 import { loggBakgrunnForVurderingAvVirksomhet } from "../../../../../util/analytics-klient";
 import { årsakBeskrivelse } from "../../../../../util/årsakBeskrivelse";
 

@@ -1,0 +1,21 @@
+{
+  "name": "team-pia-frontend-monorepo",
+  "private": true,
+  "packageManager": "pnpm@11.13.1",
+  "engines": {
+    "node": ">=26",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "test:changes": "node --test scripts/affected.test.mjs",
+    "lint:fia": "pnpm --filter fia-arbeidsgiver-frontend lint",
+    "test:fia": "pnpm --filter fia-arbeidsgiver-frontend exec jest --runInBand",
+    "build:fia": "pnpm --filter fia-arbeidsgiver-frontend build",
+    "lint:lydia": "pnpm --filter pia-lydia-client lint && pnpm --filter pia-lydia-server lint",
+    "test:lydia": "pnpm --filter pia-lydia-client exec jest --runInBand && pnpm --filter pia-lydia-server exec jest --runInBand",
+    "build:lydia": "pnpm --filter pia-lydia-client build && pnpm --filter pia-lydia-server build",
+    "lint:min-ia": "pnpm --filter min-ia lint",
+    "test:min-ia": "pnpm --filter min-ia exec jest --runInBand",
+    "build:min-ia": "pnpm --filter min-ia build"
+  }
+}

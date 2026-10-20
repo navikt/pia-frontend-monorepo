@@ -114,7 +114,7 @@ services:
       NAIS_TOKEN_ENDPOINT: http://localhost:3100/texas/token/m2m
       NAIS_TOKEN_INTROSPECTION_ENDPOINT: http://localhost:3100/texas/token/introspect
     volumes:
-      - .:/work
+      - ../..:/work
       # Egne volumer for amd64-avhengigheter og build – skygger vertens
       # (arm64) node_modules/.next og gir cache mellom kjøringer.
       #
@@ -123,11 +123,13 @@ services:
       # containeren gjenbruker det bygget i stedet for å bygge på nytt.
       # Standard er det navngitte volumet, som beholder lokal arch-isolasjon.
       - e2e_node_modules:/work/node_modules
-      - ${E2E_NEXT:-e2e_next}:/work/.next
+      - e2e_app_node_modules:/work/apps/fia-arbeidsgiver-frontend/node_modules
+      - ${E2E_NEXT:-e2e_next}:/work/apps/fia-arbeidsgiver-frontend/.next
       - e2e_pnpm:/root/.local/share/pnpm
-    command: ["bash", "/work/scripts/run-e2e-in-container.sh"]
+    command: ["bash", "/work/apps/fia-arbeidsgiver-frontend/scripts/run-e2e-in-container.sh"]
 
 volumes:
   e2e_node_modules:
+  e2e_app_node_modules:
   e2e_next:
   e2e_pnpm:

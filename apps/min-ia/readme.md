@@ -2,7 +2,7 @@
 
 Landingsside for selvbetjente IA-tjenester
 
-[![Build, test and deploy](https://github.com/navikt/min-ia/actions/workflows/build-deploy.yaml/badge.svg)](https://github.com/navikt/min-ia/actions/workflows/build-deploy.yaml)
+Denne kopien bygges og testes i monorepoets `.github/workflows/check.yaml`. Det opprinnelige `min-ia`-repoet beholder ansvaret for deploy.
 
 # Kjøre lokalt med hot-reload
 

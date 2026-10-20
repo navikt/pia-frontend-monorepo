@@ -1,12 +1,14 @@
-FROM node:lts-alpine
-RUN npm install -g pnpm
-
+FROM node:26-alpine
+RUN npm install -g pnpm@11.13.1
 WORKDIR /home/node/app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-ENV CI=true
-RUN pnpm install
-
-COPY . .
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
+COPY apps/lydia-radgiver-frontend/server/package.json apps/lydia-radgiver-frontend/server/package.json
+COPY apps/lydia-radgiver-frontend/client/package.json apps/lydia-radgiver-frontend/client/package.json
+COPY apps/fia-arbeidsgiver-frontend/package.json apps/fia-arbeidsgiver-frontend/package.json
+COPY apps/min-ia/package.json apps/min-ia/package.json
+RUN pnpm install --frozen-lockfile --filter pia-lydia-server --config.node-linker=hoisted
+COPY apps/lydia-radgiver-frontend/server apps/lydia-radgiver-frontend/server
+WORKDIR /home/node/app/apps/lydia-radgiver-frontend/server
 
 EXPOSE 3000
 

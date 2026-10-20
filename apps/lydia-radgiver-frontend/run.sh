@@ -1,5 +1,8 @@
 #! /usr/bin/env bash
 
+set -e
+cd "$(dirname "$0")"
+
 while getopts 'hif' opt; do
   case "$opt" in
     h)
@@ -50,8 +53,8 @@ then
   sleep 5
 
   # kjør opp frontend
-  pushd server && pnpm install && popd || exit
-  cd client || exit
-  pnpm install
+  cd ../..
+  pnpm install --frozen-lockfile --filter pia-lydia-client... --filter pia-lydia-server...
+  cd apps/lydia-radgiver-frontend/client
   pnpm dev
 fi

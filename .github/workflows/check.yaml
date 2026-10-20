@@ -1,0 +1,108 @@
+name: Test berørte frontender
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      fia: ${{ steps.detect.outputs.fia }}
+      lydia: ${{ steps.detect.outputs.lydia }}
+      min_ia: ${{ steps.detect.outputs.min_ia }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm test:changes
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          base="$PUSH_BASE"
+          if [ "$EVENT_NAME" = pull_request ]; then base="$PR_BASE"; fi
+          selected="$(node scripts/affected.mjs "$base" "$HEAD_SHA")"
+          node -e '
+            const fs = require("node:fs");
+            const names = JSON.parse(process.argv[1]);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `fia=${names.includes("fia-arbeidsgiver-frontend")}\nlydia=${names.includes("lydia-radgiver-frontend")}\nmin_ia=${names.includes("min-ia")}\n`);
+          ' "$selected"
+
+  fia:
+    needs: changes
+    if: needs.changes.outputs.fia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm lint:fia && pnpm test:fia && pnpm build:fia
+      - run: apps/fia-arbeidsgiver-frontend/scripts/e2e.sh
+        timeout-minutes: 20
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+          PLAYWRIGHT_WORKERS: 2
+
+  lydia:
+    needs: changes
+    if: needs.changes.outputs.lydia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter pia-lydia-client... --filter pia-lydia-server...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm lint:lydia && pnpm test:lydia && pnpm build:lydia
+
+  min-ia:
+    needs: changes
+    if: needs.changes.outputs.min_ia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter min-ia...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm lint:min-ia && pnpm test:min-ia && pnpm build:min-ia

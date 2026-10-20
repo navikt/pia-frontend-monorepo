@@ -62,7 +62,7 @@ E2E-testene kjøres i et pinnet Playwright-image (`docker-compose.e2e.yaml`) så
 ./scripts/e2e.sh --update   # oppdater baseline for gjeldende arkitektur (--all for begge)
 ```
 
-CI bruker amd64-baseline, så oppdater og commit amd64-bildene når du endrer noe som påvirker utseendet. Testene kjøres også i CI via `.github/workflows/build-deploy.yaml`.
+CI bruker amd64-baseline, så oppdater og commit amd64-bildene når du endrer noe som påvirker utseendet. Testene kjøres også i CI via rotens `.github/workflows/check.yaml`. Den workflowen deployer ikke.
 
 ## Mocks
 
