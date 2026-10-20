@@ -1,0 +1,62 @@
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata:
+  name: min-ia-mock
+  namespace: pia
+  labels:
+    team: pia
+spec:
+  image: {{image}}
+  port: 3000
+  env:
+    - name: ARBEIDSGIVER_HOSTNAME
+      value: arbeidsgiver.nav.no
+    - name: FOREBYGGINGSPLAN_API_BASEURL
+      value: http://localhost:8081
+    - name: FOREBYGGINGSPLAN_API_AUDIENCE
+      value: dev-gcp:teamia:forebyggingsplan-mock
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/ssl/ca-bundle.pem
+    - name: NODE_ENV
+      value: development
+    - name: APP_INGRESS
+      value: https://arbeidsgiver.ekstern.dev.nav.no/forebygge-fravar
+    - name: DECORATOR_ENV
+      value: dev
+    - name: DECORATOR_BREADCRUMB_THIS_PAGE_URL
+      value: https://arbeidsgiver.ekstern.dev.nav.no/forebygge-fravar
+    - name: SYKEFRAVARSSTATISTIKK_URL
+      value: https://arbeidsgiver.ekstern.dev.nav.no/forebygge-fravar/sykefravarsstatistikk
+    - name: MIN_SIDE_ARBEIDSGIVER_URL
+      value: https://arbeidsgiver.ekstern.dev.nav.no/min-side-arbeidsgiver
+    - name: KONTAKT_OSS_ARBEIDSGIVER_URL
+      value: https://www.nav.no/arbeidsgiver/kontaktoss
+    - name: FIA_ARBEIDSGIVER_HOSTNAME
+      value: arbeidsgiver.ekstern.dev.nav.no
+    - name: PROD_URL
+      value: https://arbeidsgiver.nav.no/forebygge-fravar
+  tokenx:
+    enabled: true
+  idporten:
+    enabled: false
+  liveness:
+    path: /forebygge-fravar/api/isAlive
+    initialDelay: 20
+    timeout: 60
+  readiness:
+    path: /forebygge-fravar/api/isReady
+    initialDelay: 20
+    timeout: 60
+  replicas:
+    min: 1
+    max: 2
+    cpuThresholdPercentage: 50
+  ingresses:
+    - https://arbeidsgiver.ekstern.dev.nav.no/forebygge-fravar
+  accessPolicy:
+    outbound:
+      rules:
+        - application: nav-dekoratoren
+          namespace: personbruker
+      external:
+        - host: dekoratoren.ekstern.dev.nav.no

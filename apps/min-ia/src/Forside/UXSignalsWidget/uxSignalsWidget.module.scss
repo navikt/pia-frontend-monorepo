@@ -1,0 +1,10 @@
+.uxSignalWidget {
+  margin: 2rem auto;
+  max-width: 770px;
+}
+
+@media print {
+  .uxSignalWidget {
+    display: none !important;
+  }
+}

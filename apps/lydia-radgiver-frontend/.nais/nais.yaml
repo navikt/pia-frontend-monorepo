@@ -1,0 +1,85 @@
+apiVersion: "nais.io/v1alpha1"
+kind: "Application"
+metadata:
+  name: "lydia-radgiver-frontend"
+  namespace: "pia"
+  labels:
+    "team": "pia"
+spec:
+  image: {{image}}
+  liveness:
+    path: "/internal/isAlive"
+    port: 8080
+    initialDelay: 20
+    timeout: 60
+  readiness:
+    path: "/internal/isReady"
+    port: 8080
+    initialDelay: 20
+    timeout: 60
+  resources:
+    limits:
+      memory: 2Gi
+    requests:
+      memory: 512Mi
+      cpu: 100m
+  prometheus:
+    enabled: true
+    path: "/internal/metrics"
+  observability:
+    autoInstrumentation:
+      enabled: true
+      runtime: nodejs
+      destinations:
+        - id: "grafana-lgtm"
+    logging:
+      destinations:
+        - id: loki
+        - id: elastic
+  accessPolicy:
+    outbound:
+      rules:
+        - application: lydia-api
+  valkey:
+    - instance: fia-session
+      access: readwrite
+  azure:
+    application:
+      enabled: true
+      allowAllUsers: false
+      claims:
+        groups:
+          - id: {{fiaSuperbrukerGroup}}
+          - id: {{fiaSaksbehandlerGroup}}
+          - id: {{fiaLesetilgangGroup}}
+          - id: {{teamPiaGroup}}
+        extra:
+          - "NAVident"
+    sidecar:
+      enabled: true
+      autoLogin: true
+  env:
+    - name: LYDIA_API_URI
+      value: http://lydia-api
+    - name: FIA_SUPERBRUKER_GROUP_ID
+      value: {{fiaSuperbrukerGroup}}
+    - name: FIA_SAKSBEHANDLER_GROUP_ID
+      value: {{fiaSaksbehandlerGroup}}
+    - name: FIA_LESETILGANG_GROUP_ID
+      value: {{fiaLesetilgangGroup}}
+    - name: TEAM_PIA_GROUP_ID
+      value: {{teamPiaGroup}}
+    - name: VITE_KARTLEGGING_URL
+      value: {{kartleggingUrl}}
+  envFrom:
+    - secret: fia-redis
+    - secret: fia-frackend
+  ingresses:
+  {{#each ingresses as |url|}}
+     - {{url}}
+  {{/each}}
+  redirects:
+  {{#each redirects as |redirect|}}
+    - from: {{redirect.from}}
+      to: {{redirect.to}}
+  {{/each}}

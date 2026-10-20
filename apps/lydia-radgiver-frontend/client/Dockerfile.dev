@@ -1,0 +1,11 @@
+FROM node:lts-alpine
+RUN npm install -g pnpm
+
+WORKDIR /home/node/app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+ENV CI=true
+RUN pnpm install
+COPY . .
+
+EXPOSE 5173
+CMD ["pnpm", "dev"]

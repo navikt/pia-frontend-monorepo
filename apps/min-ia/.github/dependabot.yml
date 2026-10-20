@@ -1,0 +1,94 @@
+version: 2
+registries:
+  npm-github:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{secrets.READER_TOKEN}}
+
+updates:
+  # Security updates - immediate (no schedule = daily with immediate security updates)
+  - package-ecosystem: github-actions
+    cooldown:
+      default-days: 7
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Oslo"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  - package-ecosystem: npm
+    directory: "/"
+    registries:
+      - npm-github
+    schedule:
+      interval: weekly
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Oslo"
+    labels:
+      - "dependencies"
+      - "npm"
+    groups:
+      "aksel":
+        patterns:
+          - "@navikt/ds-*"
+          - "@navikt/aksel-*"
+      "@testing-library*":
+        patterns:
+          - "@testing-library/*"
+      "react*":
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-to-print"
+      "typescript*":
+        patterns:
+          - "typescript"
+          - "typescript-eslint"
+          - "@types/*"
+      "jest*":
+        patterns:
+          - "jest"
+          - "jest-*"
+          - "@types/jest"
+      "eslint*":
+        patterns:
+          - "eslint"
+          - "eslint-*"
+          - "@eslint/*"
+          - "@next/eslint-plugin-next"
+      "next*":
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      "highcharts*":
+        patterns:
+          - "highcharts"
+          - "highcharts-react-official"
+      "build-tools*":
+        patterns:
+          - "prettier"
+          - "sass"
+          - "core-js"
+          - "whatwg-fetch"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "@navikt*"
+    registries:
+      - npm-github
+
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Oslo"
+    labels:
+      - "dependencies"
+      - "docker"

@@ -1,0 +1,118 @@
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata:
+  name: min-ia
+  namespace: pia
+  labels:
+    team: pia
+spec:
+  image: {{image}}
+  port: 3000
+  env:
+    - name: PIA_SYKEFRAVARSSTATISTIKK_HOSTNAME
+      value: pia-sykefravarsstatistikk.pia
+    - name: SYKEFRAVARSSTATISTIKK_API_HOSTNAME
+      value: sykefravarsstatistikk-api.prod-fss-pub.nais.io
+    - name: FOREBYGGINGSPLAN_API_BASEURL
+      value: forebyggingsplan.teamia.svc.cluster.local
+    - name: FOREBYGGINGSPLAN_API_AUDIENCE
+      value: prod-gcp:teamia:forebyggingsplan
+    - name: IA_TJENESTER_METRIKKER_HOSTNAME
+      value: arbeidsgiver.nav.no
+    - name: ARBEIDSGIVER_HOSTNAME
+      value: arbeidsgiver.nav.no
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/ssl/ca-bundle.pem
+      ## Next.js bruker NODE_ENV og forventer følgende verdier: 'production', 'development' eller 'test'
+      ## Derfor overskriver vi NODE_ENV i dev-gcp og prod-gcp til 'production'
+    - name: NODE_ENV
+      value: production
+    - name: PIA_SYKEFRAVARSSTATISTIKK_AUDIENCE
+      value: "prod-gcp:pia:pia-sykefravarsstatistikk"
+    - name: SYKEFRAVARSSTATISTIKK_API_AUDIENCE
+      value: "prod-fss:arbeidsgiver:sykefravarsstatistikk-api"
+    - name: FIA_ARBEIDSGIVER_AUDIENCE
+      value: "prod-gcp:pia:fia-arbeidsgiver"
+    - name: IA_TJENESTER_METRIKKER_AUDIENCE
+      value: "prod-gcp:arbeidsgiver:ia-tjenester-metrikker"
+    - name: NOTIFIKASJON_API_AUDIENCE
+      value: "prod-gcp:fager:notifikasjon-bruker-api"
+    - name: APP_INGRESS
+      value: https://arbeidsgiver.nav.no/forebygge-fravar
+    - name: DECORATOR_ENV
+      value: prod
+    - name: DECORATOR_BREADCRUMB_THIS_PAGE_URL
+      value: https://arbeidsgiver.nav.no/forebygge-fravar
+    - name: FIA_ARBEIDSGIVER_HOSTNAME
+      value: fia-arbeidsgiver.pia
+    - name: SYKEFRAVARSSTATISTIKK_URL
+      value: https://arbeidsgiver.nav.no/forebygge-fravar/sykefravarsstatistikk
+    - name: MIN_SIDE_ARBEIDSGIVER_URL
+      value: https://arbeidsgiver.nav.no/min-side-arbeidsgiver
+    - name: KONTAKT_OSS_ARBEIDSGIVER_URL
+      value: https://www.nav.no/arbeidsgiver/kontaktoss
+    - name: GRAFANA_AGENT_COLLECTOR_URL
+      value: https://telemetry.nav.no/collect
+  tokenx:
+    enabled: true
+  idporten:
+    enabled: true
+    sidecar:
+      enabled: true
+      autoLogin: false
+  liveness:
+    path: /forebygge-fravar/api/isAlive
+    initialDelay: 20
+    timeout: 60
+  readiness:
+    path: /forebygge-fravar/api/isReady
+    initialDelay: 20
+    timeout: 60
+  replicas:
+    min: 2
+    max: 2
+    cpuThresholdPercentage: 50
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 1024Mi
+  ingresses:
+    - https://arbeidsgiver.nav.no/forebygge-fravar
+  redirects:
+    - from: https://arbeidsgiver.nav.no/samtalestotte
+      to: https://www.nav.no/arbeidsgiver/samtalestotte-arbeidsgiver
+    - from: https://arbeidsgiver.nav.no/sykefravarsstatistikk
+      to: https://arbeidsgiver.nav.no/forebygge-fravar/sykefravarsstatistikk
+  prometheus:
+    enabled: true
+    path: /forebygge-fravar/internal/metrics
+  observability:
+    autoInstrumentation:
+      enabled: true
+      runtime: nodejs
+      destinations:
+        - id: "grafana-lgtm"
+    logging:
+      destinations:
+        - id: loki
+        - id: elastic
+  accessPolicy:
+    outbound:
+      rules:
+        - application: ia-tjenester-metrikker
+          namespace: arbeidsgiver
+        - application: notifikasjon-bruker-api
+          namespace: fager
+        - application: pia-sykefravarsstatistikk
+          namespace: pia
+        - application: fia-arbeidsgiver
+          namespace: pia
+        - application: forebyggingsplan
+          namespace: teamia
+        - application: nav-dekoratoren
+          namespace: personbruker
+      external:
+        - host: www.nav.no
+        - host: arbeidsgiver.nav.no
+        - host: sykefravarsstatistikk-api.prod-fss-pub.nais.io

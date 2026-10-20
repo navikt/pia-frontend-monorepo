@@ -1,0 +1,13 @@
+.mineSakerFilterBox {
+    .mineSakerFilterAccordion {
+        :last-child {
+            border-bottom: none;
+
+            :global(.aksel-accordion__header) {
+                &::after {
+                    content: none;
+                }
+            }
+        }
+    }
+}

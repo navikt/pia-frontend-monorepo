@@ -1,0 +1,73 @@
+@use "../../styling/contentSpacing" as spacing;
+
+.virksomhetsTabs {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+
+    .virksomhetsvisning {
+        flex-grow: 1;
+
+        background-color: white;
+
+        .samarbeidsvelgerSidebar {
+            width: 16rem;
+            max-width: 16rem;
+            flex-shrink: 0;
+        }
+
+        .innhold {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            background-color: var(--ax-neutral-100);
+            min-width: 0;
+
+            .statuslinje {
+                padding: 1rem 1.5rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                height: 4rem;
+
+                .tittel {
+                    font-weight: var(--ax-font-weight-bold);
+                }
+
+                .salesforcelenke {
+                    --ax-text-subtle: var(--ax-accent-800);
+                }
+
+                &.aktiv {
+                    background-color: var(--ax-accent-200);
+                    .tittel {
+                        color: var(--ax-accent-900);
+                    }
+                }
+
+                &.fullført {
+                    background-color: var(--ax-success-200);
+                    .tittel {
+                        color: var(--ax-success-900);
+                    }
+                }
+
+                &.avbrutt {
+                    background-color: var(--ax-warning-200);
+                    .tittel {
+                        color: var(--ax-warning-900);
+                    }
+                }
+
+                &.slettet {
+                    background-color: var(--ax-danger-200);
+                    .tittel {
+                        color: var(--ax-danger-900);
+                    }
+                }
+            }
+        }
+    }
+}

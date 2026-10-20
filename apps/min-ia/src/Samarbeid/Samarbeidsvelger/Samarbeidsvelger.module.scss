@@ -1,0 +1,46 @@
+.samarbeidsvelgerBleed {
+  background-color: var(--ax-accent-200);
+  padding: 1.5rem 1rem 2rem;
+
+  .innhold {
+    max-width: 80rem;
+    margin: 0 auto;
+
+    .menyknapp {
+      width: 100%;
+      max-width: 20rem;
+      background-color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+      padding: 0.75rem 1rem;
+      --ax-font-weight-bold: var(--ax-font-weight-regular);
+
+      :first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+
+.samarbeidsvelgermeny {
+  max-width: 100%;
+  width: 20rem;
+
+  .menyItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    word-break: break-word;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+
+    span {
+      flex-shrink: 0;
+    }
+  }
+}

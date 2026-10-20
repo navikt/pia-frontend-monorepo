@@ -1,0 +1,114 @@
+name: Build and deploy lydia-radgiver-frontend
+on: [push]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    permissions:
+      id-token: write
+    name: Build, lint, test and push docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+          cache-dependency-path: |
+            server/pnpm-lock.yaml
+            client/pnpm-lock.yaml
+      - name: Install deps server
+        working-directory: server
+        run: pnpm install --frozen-lockfile
+      - name: Run server tests
+        working-directory: server
+        run: pnpm test
+      - name: Install deps client
+        working-directory: client
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - name: Run client tests
+        working-directory: client
+        run: pnpm test
+      - name: Lint and build frontend
+        working-directory: client
+        run: pnpm build
+      - name: Build frackend
+        working-directory: server
+        run: pnpm build
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.3.0
+      - name: Build and push docker image
+        if: ${{ github.actor != 'dependabot[bot]' }}
+        uses: nais/docker-build-push@v0
+        id: docker-push
+        with:
+          team: pia
+          tag: ${{ github.ref == 'refs/heads/main' && 'latest' || 'branch_latest' }}
+    outputs:
+      image: ${{ steps.docker-push.outputs.image }}
+
+  deploy:
+    permissions:
+      id-token: write
+    strategy:
+      matrix:
+        cluster: [dev, prod]
+    name: Deploy app to ${{ matrix.cluster }}
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Deploy to ${{ matrix.cluster }}
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}-gcp
+          RESOURCE: .nais/nais.yaml
+          VARS: .nais/${{ matrix.cluster }}.yaml
+          VAR: image=${{ needs.build.outputs.image }}
+
+
+  deploy-branch-to-dev:
+    permissions:
+      id-token: write
+    name: Deploy app to dev
+    needs: build
+    if: github.ref == 'refs/heads/slettcookiesecret'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Deploy to dev
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: dev-gcp
+          RESOURCE: .nais/nais.yaml
+          VARS: .nais/dev.yaml
+          VAR: image=${{ needs.build.outputs.image }}
+
+  trivy-scan:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]' }}
+    env:
+      TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+    name: Scanner docker image med Trivy
+    needs: build
+    permissions:
+      contents: read # to write sarif
+      security-events: write # push sarif to github security
+      id-token: write # for nais/login
+    runs-on: ubuntu-latest
+    steps:
+      - uses: navikt/pia-actions/trivy-scan@v1.1.16 # https://github.com/navikt/pia-actions/tree/main/trivy-scan
+        with:
+          image: ${{ needs.build.outputs.image }}
+          team: pia
+          upload-artifact: true

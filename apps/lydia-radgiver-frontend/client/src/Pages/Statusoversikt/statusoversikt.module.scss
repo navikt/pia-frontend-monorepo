@@ -1,0 +1,16 @@
+@use "../../styling/_containere.scss" as containere;
+
+.statistikktabellcontainer {
+    @include containere.hvitBoksMedBorder;
+
+    table.tabell tbody tr:last-child {
+        td,
+        th {
+            border-bottom: none;
+        }
+    }
+
+    .statusBadge {
+        margin: 0.25rem 0.5rem
+    }
+}

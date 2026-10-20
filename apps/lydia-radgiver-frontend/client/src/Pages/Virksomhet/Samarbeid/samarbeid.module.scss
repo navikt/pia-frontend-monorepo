@@ -1,0 +1,21 @@
+@use "../../../styling/contentSpacing" as spacing;
+@use "./samarbeidModal" as modal;
+
+.nyttSamarbeidModal {
+    @include modal.samarbeidModal;
+
+    .nyttSamarbeidModalInnhold {
+        @include modal.modalBodyInnholdFlex;
+
+        .textField {
+            @include modal.textFieldStyled;
+        }
+
+        .detaljer {
+            @include modal.detaljerWrapper;
+            &.detaljerDisabled {
+                opacity: 0.25;
+            }
+        }
+    }
+}

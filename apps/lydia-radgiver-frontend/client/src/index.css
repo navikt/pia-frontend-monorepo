@@ -1,0 +1,57 @@
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--ax-bg-neutral-soft);
+}
+
+html, body, #root {
+  min-height: 100vh;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+p {
+  max-width: 60em;
+}
+
+/*
+ * Nullstillar standardmargin for html-elementet "ordna liste" (ordered list)
+ * Nettleserstandard (chrome, 2023-12-08) er 1em i margin-block-start og -end.
+ */
+ol {
+  margin: 0;
+}
+
+/*
+ * Nullstillar standardmargin for html-elementet "uordna liste" (unordered list)
+ * Nettleserstandard (chrome, 2023-12-12) er 1em i margin-block-start og -end.
+ */
+ul {
+  margin: 0;
+}
+
+/*
+ * Nullstiller standard-margin for html-elementet "skildringslister" (description list)
+ * Nettlesarstandard (chrome, 2023-12-05) er 1em i margin-block-start og -end.
+ */
+dl {
+  margin: 0;
+}
+
+/* Nullstiller standard-margin for html-elementet "skildringselement" (description element) i skildringslister.
+ * Nettlesar-standard (chrome, 2023-12-05) er 40px i margin-inline-start.
+*/
+dd {
+  margin-left: 0;
+}
+
+/*
+ * Gjev secondary-knapp frå designsystemet kvit bakgrunn
+ * slik at vi får betre kontrast når den vert brukt på saman med "background-subtle".
+ */
+.aksel-button.aksel-button--secondary {
+  background: var(--ax-bg-default) /* "white" i designsystemet 2023-11-29 */
+}

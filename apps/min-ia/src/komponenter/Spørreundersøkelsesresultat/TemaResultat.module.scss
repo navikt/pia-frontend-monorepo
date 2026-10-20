@@ -1,0 +1,46 @@
+.temaContainer {
+  display: grid;
+  grid-template-columns: calc(50% - 1rem) calc(50% - 1rem);
+  justify-items: stretch;
+  width: 100%;
+  padding-bottom: 4rem;
+  gap: 2rem;
+
+  @media screen and (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+
+  .temaGrafContainer {
+    border: 1px solid var(--ax-neutral-400);
+    border-radius: var(--ax-radius-8);
+    grid-column: span 1;
+    min-width: 0;
+    padding: 2rem;
+
+    .kategoriTittel {
+      margin-left: 10px;
+      margin-bottom: 0.5rem;
+    }
+
+    .tekstvisning {
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+  }
+}
+
+.headerStack {
+  margin-bottom: 1rem;
+
+  .grafTabellBryter {
+    margin-left: auto;
+    margin-right: 2rem;
+  }
+
+  .antallDeltakere {
+    color: var(--ax-accent-600);
+    font-size: 1.25rem;
+    gap: 1rem;
+    margin-right: 2rem;
+  }
+}

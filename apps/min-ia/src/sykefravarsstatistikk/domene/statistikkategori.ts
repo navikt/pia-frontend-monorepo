@@ -1,0 +1,8 @@
+export enum Statistikkategori {
+  LAND = "LAND",
+  SEKTOR = "SEKTOR",
+  NÆRING = "NÆRING",
+  BRANSJE = "BRANSJE",
+  VIRKSOMHET = "VIRKSOMHET",
+  OVERORDNET_ENHET = "OVERORDNET_ENHET",
+}
