@@ -59,6 +59,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
       - name: Lint, test, and build
         run: pnpm lint:min-ia && pnpm test:min-ia && pnpm build:min-ia
+        env:
+          DECORATOR_ENV: dev
+          DECORATOR_BREADCRUMB_THIS_PAGE_URL: https://forebygge-fravar.intern.dev.nav.no/forebygge-fravar
       - name: Prepare standalone build for Docker
         run: mkdir -p .next && cp -R apps/min-ia/.next/standalone .next/standalone && cp -R apps/min-ia/.next/static .next/static
       - name: Build Docker image
