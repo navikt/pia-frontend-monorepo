@@ -1,10 +1,13 @@
-name: Test berørte frontender
+name: Build and scan lydia-radgiver-frontend
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -13,9 +16,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      fia: ${{ steps.detect.outputs.fia }}
       lydia: ${{ steps.detect.outputs.lydia }}
-      min_ia: ${{ steps.detect.outputs.min_ia }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -39,35 +40,10 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const names = JSON.parse(process.argv[1]);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `fia=${names.includes("fia-arbeidsgiver-frontend")}\nlydia=${names.includes("lydia-radgiver-frontend")}\nmin_ia=${names.includes("min-ia")}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `lydia=${names.includes("lydia-radgiver-frontend")}\n`);
           ' "$selected"
 
-  fia:
-    needs: changes
-    if: needs.changes.outputs.fia == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 26
-          registry-url: https://npm.pkg.github.com
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
-      - run: pnpm lint:fia && pnpm test:fia && pnpm build:fia
-      - run: apps/fia-arbeidsgiver-frontend/scripts/e2e.sh
-        timeout-minutes: 20
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
-          PLAYWRIGHT_WORKERS: 2
-
-  lydia:
+  build:
     needs: changes
     if: needs.changes.outputs.lydia == 'true'
     runs-on: ubuntu-latest
@@ -86,23 +62,38 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
       - run: pnpm lint:lydia && pnpm test:lydia && pnpm build:lydia
+      - run: docker build -f apps/lydia-radgiver-frontend/Dockerfile -t lydia-radgiver-frontend:ci .
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+        run: docker save lydia-radgiver-frontend:ci -o lydia-radgiver-frontend.tar
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lydia-radgiver-frontend-image
+          path: lydia-radgiver-frontend.tar
+          if-no-files-found: error
+          retention-days: 1
 
-  min-ia:
-    needs: changes
-    if: needs.changes.outputs.min_ia == 'true'
+  trivy-scan:
+    needs: [changes, build]
+    if: ${{ github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]' && needs.changes.outputs.lydia == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/download-artifact@v8
         with:
-          node-version: 26
-          registry-url: https://npm.pkg.github.com
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter min-ia...
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
-      - run: pnpm lint:min-ia && pnpm test:min-ia && pnpm build:min-ia
+          name: lydia-radgiver-frontend-image
+      - run: docker load --input lydia-radgiver-frontend.tar
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: lydia-radgiver-frontend:ci
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: github/codeql-action/upload-sarif@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        with:
+          sarif_file: trivy-results.sarif

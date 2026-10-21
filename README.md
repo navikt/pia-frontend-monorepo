@@ -34,7 +34,7 @@ Kjør lint, tester og bygg fra roten:
 | Lydia rådgiver | `pnpm lint:lydia` | `pnpm test:lydia` | `pnpm build:lydia` |
 | Min IA | `pnpm lint:min-ia` | `pnpm test:min-ia` | `pnpm build:min-ia` |
 
-`pnpm test:changes` tester logikken som velger berørte apper i [CI-workflowen](.github/workflows/check.yaml). CI-workflowen kjører lint, tester og bygg for berørte apper. Den deployer ikke.
+`pnpm test:changes` tester logikken som velger berørte apper i [Fia-workflowen](.github/workflows/fia-arbeidsgiver-frontend.yaml) og [Lydia-workflowen](.github/workflows/lydia-radgiver-frontend.yaml). Min IA bruker [hovedworkflowen](.github/workflows/min-ia.yaml) og [branch-check-workflowen](.github/workflows/min-ia-branch-check.yaml).
 
 ## Lisens
 

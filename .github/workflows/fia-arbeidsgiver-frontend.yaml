@@ -1,0 +1,169 @@
+name: Fia arbeidsgiver frontend
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      fia: ${{ steps.detect.outputs.fia }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm test:changes
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          base="$PUSH_BASE"
+          if [ "$EVENT_NAME" = pull_request ]; then base="$PR_BASE"; fi
+          selected="$(node scripts/affected.mjs "$base" "$HEAD_SHA")"
+          node -e '
+            const fs = require("node:fs");
+            const names = JSON.parse(process.argv[1]);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `fia=${names.includes("fia-arbeidsgiver-frontend")}\n`);
+          ' "$selected"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.fia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm build:fia
+      - name: Copy standalone output to the Docker build context
+        run: mkdir -p .next && cp -R apps/fia-arbeidsgiver-frontend/.next/standalone .next/standalone && cp -R apps/fia-arbeidsgiver-frontend/.next/static .next/static
+      - name: Build Docker image
+        run: docker build -f apps/fia-arbeidsgiver-frontend/Dockerfile -t fia-arbeidsgiver-frontend:ci .
+      - name: Save Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+        run: docker save fia-arbeidsgiver-frontend:ci -o fia-image.tar
+      - name: Upload app build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: fia-next-build
+          path: |
+            apps/fia-arbeidsgiver-frontend/.next
+            !apps/fia-arbeidsgiver-frontend/.next/cache
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Upload Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+        uses: actions/upload-artifact@v7
+        with:
+          name: fia-docker-image
+          path: fia-image.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  tests:
+    needs: [ changes, build ]
+    if: needs.changes.outputs.fia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm lint:fia
+      - run: pnpm test:fia
+      - name: Download app build output
+        uses: actions/download-artifact@v8
+        with:
+          name: fia-next-build
+          path: apps/fia-arbeidsgiver-frontend/.next
+      - name: Run Playwright tests
+        run: apps/fia-arbeidsgiver-frontend/scripts/e2e.sh
+        timeout-minutes: 20
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+          PLAYWRIGHT_WORKERS: 2
+          E2E_SKIP_BUILD: '1'
+          E2E_NEXT: ${{ github.workspace }}/apps/fia-arbeidsgiver-frontend/.next
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fia-playwright-report
+          path: apps/fia-arbeidsgiver-frontend/.test/spec/results/
+          retention-days: 7
+          overwrite: true
+
+  trivy-scan:
+    needs: [ changes, build, tests ]
+    if: github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]' && needs.changes.outputs.fia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Download Docker image
+        uses: actions/download-artifact@v8
+        with:
+          name: fia-docker-image
+      - name: Load Docker image
+        run: docker load --input fia-image.tar
+      - name: Scan image with Trivy
+        id: trivy
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: fia-arbeidsgiver-frontend:ci
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Upload Trivy SARIF results
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81
+        with:
+          sarif_file: trivy-results.sarif
+      - name: Fail if Trivy found vulnerabilities
+        if: always() && steps.trivy.outcome == 'failure'
+        run: exit 1

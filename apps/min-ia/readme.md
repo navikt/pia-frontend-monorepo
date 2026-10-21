@@ -2,7 +2,7 @@
 
 Landingsside for selvbetjente IA-tjenester
 
-Denne kopien bygges og testes i monorepoets `.github/workflows/check.yaml`. Det opprinnelige `min-ia`-repoet beholder ansvaret for deploy.
+Denne kopien bygges og testes i monorepoets [Min IA-workflow](../../.github/workflows/min-ia.yaml). Det opprinnelige `min-ia`-repoet beholder ansvaret for deploy.
 
 # Kjøre lokalt med hot-reload
 
