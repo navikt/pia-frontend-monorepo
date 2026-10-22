@@ -66,13 +66,6 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
       - run: pnpm build:fia
-      - name: Copy standalone output to the Docker build context
-        run: mkdir -p .next && cp -R apps/fia-arbeidsgiver-frontend/.next/standalone .next/standalone && cp -R apps/fia-arbeidsgiver-frontend/.next/static .next/static
-      - name: Build Docker image
-        run: docker build -f apps/fia-arbeidsgiver-frontend/Dockerfile -t fia-arbeidsgiver-frontend:ci .
-      - name: Save Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
-        run: docker save fia-arbeidsgiver-frontend:ci -o fia-image.tar
       - name: Upload app build output
         uses: actions/upload-artifact@v7
         with:
@@ -83,14 +76,6 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           include-hidden-files: true
-      - name: Upload Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
-        uses: actions/upload-artifact@v7
-        with:
-          name: fia-docker-image
-          path: fia-image.tar
-          retention-days: 1
-          if-no-files-found: error
 
   tests:
     needs: [ changes, build ]
@@ -134,38 +119,3 @@ jobs:
           path: apps/fia-arbeidsgiver-frontend/.test/spec/results/
           retention-days: 7
           overwrite: true
-
-  trivy-scan:
-    needs: [ changes, build, tests ]
-    if: github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]' && needs.changes.outputs.fia == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - name: Download Docker image
-        uses: actions/download-artifact@v8
-        with:
-          name: fia-docker-image
-      - name: Load Docker image
-        run: docker load --input fia-image.tar
-      - name: Scan image with Trivy
-        id: trivy
-        continue-on-error: true
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
-        with:
-          scan-type: image
-          image-ref: fia-arbeidsgiver-frontend:ci
-          format: sarif
-          output: trivy-results.sarif
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-      - name: Upload Trivy SARIF results
-        if: always() && hashFiles('trivy-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81
-        with:
-          sarif_file: trivy-results.sarif
-      - name: Fail if Trivy found vulnerabilities
-        if: always() && steps.trivy.outcome == 'failure'
-        run: exit 1

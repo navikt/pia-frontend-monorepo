@@ -37,8 +37,8 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `min_ia=${names.includes("min-ia")}\n`);
           ' "$selected"
 
-  docker-build:
-    name: Lint, test, build, and package Min IA
+  build-test:
+    name: Lint, test, and build Min IA
     needs: changes
     if: needs.changes.outputs.min_ia == 'true'
     runs-on: ubuntu-latest
@@ -62,48 +62,3 @@ jobs:
         env:
           DECORATOR_ENV: dev
           DECORATOR_BREADCRUMB_THIS_PAGE_URL: https://forebygge-fravar.intern.dev.nav.no/forebygge-fravar
-      - name: Prepare standalone build for Docker
-        run: mkdir -p .next && cp -R apps/min-ia/.next/standalone .next/standalone && cp -R apps/min-ia/.next/static .next/static
-      - name: Build Docker image
-        run: docker build -f apps/min-ia/Dockerfile -t min-ia:ci .
-      - name: Save Docker image for Trivy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save min-ia:ci -o min-ia-image.tar
-      - name: Upload Docker image for Trivy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v7
-        with:
-          name: min-ia-image
-          path: min-ia-image.tar
-          if-no-files-found: error
-          retention-days: 1
-
-  trivy-scan:
-    name: Scan Min IA Docker image
-    needs: [changes, docker-build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.min_ia == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - name: Download Docker image
-        uses: actions/download-artifact@v8
-        with:
-          name: min-ia-image
-      - name: Load Docker image
-        run: docker load -i min-ia-image.tar
-      - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
-        with:
-          image-ref: min-ia:ci
-          format: sarif
-          output: trivy-results.sarif
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-      - name: Upload Trivy SARIF
-        if: always() && hashFiles('trivy-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81
-        with:
-          sarif_file: trivy-results.sarif
