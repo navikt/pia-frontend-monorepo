@@ -4,10 +4,13 @@ packages:
   - 'apps/lydia-radgiver-frontend/client'
   - 'apps/lydia-radgiver-frontend/server'
 
-# Ikonpakken bruker React uten å deklarere det som peer. Uten dette vil pnpm
-# gjenbruke Fias React 19.2.8 i Min IA og Lydia (som kjører React 19.3.0).
+# Ikonpakken bruker React uten å deklarere det som peer. Uten dette kan pnpm
+# gjenbruke en annen apps React-versjon.
 packageExtensions:
   '@navikt/aksel-icons@8.16.2':
+    peerDependencies:
+      react: '*'
+  '@navikt/aksel-icons@8.20.0':
     peerDependencies:
       react: '*'
 
@@ -39,6 +42,8 @@ allowBuilds:
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@navikt/*'
+  - baseline-browser-mapping
+  - caniuse-lite
   - '@grafana/faro-web-sdk'
   - '@grafana/faro-core'
   - '@opentelemetry/core@2.8.0'
