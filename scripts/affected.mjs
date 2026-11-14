@@ -8,8 +8,11 @@ export function affected(files) {
   for (const file of files) {
     // TODO (rød sone): sammenlign løst avhengighetsgraf per app for pnpm-lock.yaml.
     // Inntil teamet har implementert og forklart algoritmen: test alle.
-    if (!file.startsWith("apps/")) return apps;
-    const app = apps.find((name) => file.startsWith(`apps/${name}/`));
+    const app = apps.find((name) =>
+      file.startsWith(`apps/${name}/`) ||
+      file === `.github/workflows/${name}.yaml` ||
+      file === `.github/workflows/${name}.yml`
+    );
     if (!app) return apps;
     selected.add(app);
   }
