@@ -1,4 +1,4 @@
-name: Build and scan lydia-radgiver-frontend
+name: lydia-radgiver-frontend
 on:
   pull_request:
   push:
@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 26
           registry-url: https://npm.pkg.github.com
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm test:changes
       - id: detect
         env:
@@ -54,7 +54,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 26
@@ -64,3 +64,119 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
       - run: pnpm lint:lydia && pnpm test:lydia && pnpm build:lydia
+      - name: Prepare server production dependencies
+        run: pnpm --filter pia-lydia-server deploy --prod --frozen-lockfile --config.inject-workspace-packages=true "$RUNNER_TEMP/lydia-server"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      # Tar bevarer symlinks og filrettigheter som GitHub-artefakter ellers mister.
+      - name: Archive runtime files
+        run: |
+          tar -czf "$RUNNER_TEMP/lydia-runtime.tar.gz" \
+            --exclude='*/.env*' \
+            --exclude='*/.npmrc' \
+            -C "$RUNNER_TEMP/lydia-server" node_modules \
+            -C "$GITHUB_WORKSPACE/apps/lydia-radgiver-frontend" server/build server/package.json client/dist
+      - name: Upload runtime files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lydia-runtime
+          path: ${{ runner.temp }}/lydia-runtime.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  image:
+    name: Build and push lydia-radgiver-frontend image
+    needs: build
+    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.docker-push.outputs.image }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Download runtime files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: lydia-runtime
+          path: ${{ runner.temp }}
+      - name: Restore runtime files
+        run: tar -xzf "$RUNNER_TEMP/lydia-runtime.tar.gz" -C apps/lydia-radgiver-frontend
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and push image
+        id: docker-push
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        with:
+          team: pia
+          docker_context: apps/lydia-radgiver-frontend
+          image_suffix: lydia-radgiver-frontend
+
+  trivy-scan:
+    name: Scan lydia-radgiver-frontend image
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+      id-token: write
+    env:
+      TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+    steps:
+      - uses: navikt/pia-actions/trivy-scan@80bfd2bc5d4e1eac799d806fff2a018829ff04c4 # v1.1.17
+        with:
+          image: ${{ needs.image.outputs.image }}
+          team: pia
+          upload-artifact: true
+
+  deploy:
+    name: Deploy lydia-radgiver-frontend to ${{ matrix.cluster }}-gcp
+    needs: [image, trivy-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster: [dev]
+    concurrency:
+      group: deploy-lydia-radgiver-frontend-${{ matrix.cluster }}-gcp
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}-gcp
+          RESOURCE: apps/lydia-radgiver-frontend/.nais/nais.yaml
+          VARS: apps/lydia-radgiver-frontend/.nais/${{ matrix.cluster }}.yaml
+          VAR: image=${{ needs.image.outputs.image }}
+
+  deploy-branch-to-dev:
+    name: Deploy lydia-radgiver-frontend branch to dev-gcp
+    needs: [image, trivy-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/chore/sync-lydia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-lydia-radgiver-frontend-dev-gcp
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: dev-gcp
+          RESOURCE: apps/lydia-radgiver-frontend/.nais/nais.yaml
+          VARS: apps/lydia-radgiver-frontend/.nais/dev.yaml
+          VAR: image=${{ needs.image.outputs.image }}

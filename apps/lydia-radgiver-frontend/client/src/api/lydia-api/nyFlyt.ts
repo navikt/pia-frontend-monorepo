@@ -1,6 +1,8 @@
 import {
     IASak,
     iaSakSchema,
+    SalesforceAktivitet,
+    salesforceAktivitetSchema,
     ValgtÅrsakNyFlytDto,
     VirksomhetTilstandAutomatiskOppdateringDto,
     VirksomhetTilstandDto,
@@ -383,5 +385,16 @@ export const slettSamarbeidsplanNyFlyt = (
     return httpDelete(
         `${nyFlytApiBasePath}/virksomhet/${orgnummer}/samarbeidsperiode/${saksnummer}/samarbeid/${samarbeidId}/plan/${planId}`,
         PlanSchema,
+    );
+};
+
+export const useHentSalesforceAktiviteter = (
+    orgnummer: string,
+    saksnummer: string,
+    samarbeidId: number,
+) => {
+    return useSwrTemplate<SalesforceAktivitet[]>(
+        `${nyFlytApiBasePath}/virksomhet/${orgnummer}/samarbeidsperiode/${saksnummer}/samarbeid/${samarbeidId}/salesforce-aktiviteter`,
+        salesforceAktivitetSchema.array(),
     );
 };
