@@ -225,3 +225,26 @@ export type ValgtÅrsakNyFlytDto = {
     begrunnelser: NyFlytBegrunnelse[];
     dato?: string;
 };
+
+export const sfAktivitetsTypeEnum = z.enum(["Møte", "Oppgave"]);
+
+export const sfAktivitetsStatusEnum = z.enum(["Åpen", "Fullført"]);
+
+export const salesforceAktivitetSchema = z.object({
+    id: z.string(),
+    sistEndretISalesforce: datoSchema,
+    type: sfAktivitetsTypeEnum,
+    saksnummer: z.string(),
+    samarbeidsId: z.int().nullable(),
+    planId: z.string().nullable(),
+    tema: z.string().nullable(),
+    undertema: z.string().array(),
+    planlagt: datoSchema.nullable(),
+    fullført: datoSchema.nullable(),
+    møteStart: datoSchema.nullable(),
+    møteSlutt: datoSchema.nullable(),
+    status: sfAktivitetsStatusEnum.nullable(),
+    emne: z.string().nullable(),
+});
+
+export type SalesforceAktivitet = z.infer<typeof salesforceAktivitetSchema>;
