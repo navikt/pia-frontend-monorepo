@@ -1,4 +1,4 @@
-name: Min IA build and scan
+name: Min IA
 on:
   push:
   pull_request:
@@ -47,7 +47,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 26
@@ -62,3 +62,128 @@ jobs:
         env:
           DECORATOR_ENV: dev
           DECORATOR_BREADCRUMB_THIS_PAGE_URL: https://forebygge-fravar.intern.dev.nav.no/forebygge-fravar
+      # Tar bevarer symlinks og filrettigheter som GitHub-artefakter ellers mister.
+      - name: Archive app build output
+        run: |
+          tar -czf "$RUNNER_TEMP/min-ia-next-build.tar.gz" \
+            --exclude=.next/cache \
+            --exclude='*/.env*' \
+            -C apps/min-ia .next
+      - name: Upload app build output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: min-ia-next-build
+          path: ${{ runner.temp }}/min-ia-next-build.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  image:
+    name: Build and push Min IA image
+    needs: build-test
+    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.docker-push.outputs.image }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Download app build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: min-ia-next-build
+          path: ${{ runner.temp }}
+      - name: Restore app build output
+        run: tar -xzf "$RUNNER_TEMP/min-ia-next-build.tar.gz" -C apps/min-ia
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and push image
+        id: docker-push
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        with:
+          team: pia
+          docker_context: apps/min-ia
+          image_suffix: min-ia
+
+  trivy-scan:
+    name: Scan Min IA image
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+      id-token: write
+    env:
+      TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+    steps:
+      - uses: navikt/pia-actions/trivy-scan@80bfd2bc5d4e1eac799d806fff2a018829ff04c4 # v1.1.17
+        with:
+          image: ${{ needs.image.outputs.image }}
+          team: pia
+          upload-artifact: true
+
+  deploy:
+    name: Deploy ${{ matrix.application }} to ${{ matrix.cluster }}
+    needs: [image, trivy-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - application: min-ia
+            cluster: dev-gcp
+            resource: dev.yaml
+          - application: min-ia-mock
+            cluster: dev-gcp
+            resource: ekstern-dev.yaml
+    concurrency:
+      group: deploy-${{ matrix.application }}-${{ matrix.cluster }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: apps/min-ia/.nais/${{ matrix.resource }}
+          VAR: image=${{ needs.image.outputs.image }}
+
+  deploy-branch-to-dev:
+    name: Deploy ${{ matrix.application }} branch to dev-gcp
+    needs: [image, trivy-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/chore/sync-min-ia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - application: min-ia
+            cluster: dev-gcp
+            resource: dev.yaml
+          - application: min-ia-mock
+            cluster: dev-gcp
+            resource: ekstern-dev.yaml
+    concurrency:
+      group: deploy-${{ matrix.application }}-${{ matrix.cluster }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: apps/min-ia/.nais/${{ matrix.resource }}
+          VAR: image=${{ needs.image.outputs.image }}
