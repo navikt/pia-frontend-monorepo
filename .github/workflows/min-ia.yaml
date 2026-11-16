@@ -157,6 +157,35 @@ jobs:
           RESOURCE: apps/min-ia/.nais/${{ matrix.resource }}
           VAR: image=${{ needs.image.outputs.image }}
 
+  deploy-prod:
+    name: Deploy ${{ matrix.application }} to ${{ matrix.cluster }}
+    needs: [image, trivy-scan, deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PROD_DEPLOY_MIN_IA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: prod-gcp
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - application: min-ia
+            cluster: prod-gcp
+            resource: prod.yaml
+    concurrency:
+      group: deploy-${{ matrix.application }}-${{ matrix.cluster }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: apps/min-ia/.nais/${{ matrix.resource }}
+          VAR: image=${{ needs.image.outputs.image }}
+
   deploy-branch-to-dev:
     name: Deploy ${{ matrix.application }} branch to dev-gcp
     needs: [image, trivy-scan]

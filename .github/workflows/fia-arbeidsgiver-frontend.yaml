@@ -201,6 +201,33 @@ jobs:
           VARS: apps/fia-arbeidsgiver-frontend/.nais/${{ matrix.cluster }}.yaml
           VAR: image=${{ needs.image.outputs.image }}
 
+  deploy-prod:
+    name: Deploy fia-arbeidsgiver-frontend to ${{ matrix.cluster }}-gcp
+    needs: [image, trivy-scan, deploy]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PROD_DEPLOY_FIA_ARBEIDSGIVER_FRONTEND == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: prod-gcp
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster: [prod]
+    concurrency:
+      group: deploy-fia-arbeidsgiver-frontend-${{ matrix.cluster }}-gcp
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}-gcp
+          RESOURCE: apps/fia-arbeidsgiver-frontend/.nais/nais.yaml
+          VARS: apps/fia-arbeidsgiver-frontend/.nais/${{ matrix.cluster }}.yaml
+          VAR: image=${{ needs.image.outputs.image }}
+
   deploy-branch-to-dev:
     name: Deploy Fia branch to dev-gcp
     needs: [image, trivy-scan]
