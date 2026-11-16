@@ -186,6 +186,29 @@ jobs:
           VARS: apps/lydia-radgiver-frontend/.nais/${{ matrix.cluster }}.yaml
           VAR: image=${{ needs.image.outputs.image }}
 
+  # Kjører alltid etter endringsdeteksjon og eventuelle bygg og tester, også ved feil.
+  # Gir en entydig sluttsjekk for «Require status checks to pass» i GitHub-innstillingene.
+  ci:
+    name: CI lydia-radgiver-frontend
+    needs: [changes, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check CI results
+        env:
+          CI_PASSED: >-
+            ${{ needs.changes.result == 'success' &&
+                (needs.changes.outputs.lydia == 'false' ||
+                 (needs.changes.outputs.lydia == 'true' &&
+                  needs.build.result == 'success')) }}
+        run: |
+          if [ "$CI_PASSED" != "true" ]; then
+            echo "::error::Change detection or required build and tests did not succeed."
+            exit 1
+          fi
+
   deploy-branch-to-dev:
     name: Deploy lydia-radgiver-frontend branch to dev-gcp
     needs: [image, trivy-scan]
