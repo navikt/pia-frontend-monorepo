@@ -1,136 +1,165 @@
-# lydia-radgiver-frontend
+# Lydia rådgiver
 
-Frontend for IA rådgivere
+Arbeidsverktøy for IA-rådgivere. Klienten kjører på Mac-en, mens Docker Compose kjører Node-serveren (`frackend`), `lydia-api`, Postgres, Kafka, Valkey, WireMock, Wonderwall og en lokal innloggingsserver.
 
-# Komme i gang
+## Innhold
 
-## Kjøre opp lokalt TLDR;
+- [Oppsett for Lydia](#oppsett-for-lydia)
+- [Første oppstart](#første-oppstart)
+- [Daglig bruk](#daglig-bruk)
+- [Utvikle mot lokal lydia-api](#utvikle-mot-lokal-lydia-api)
+- [Feilsøking](#feilsøking)
+- [Historiske feilsøkingsnotater](#historiske-feilsøkingsnotater)
 
-`./run.sh [-if]` i rot mappe
+## Oppsett for Lydia
 
-## Kjøre opp lokalt
+Følg først [fellesoppsettet](../../README.md#felles-oppsett) og [containeroppsettet for Docker Desktop eller Colima](../../README.md#containeroppsett-på-macos) i monorepoets README. **Lydia krever Buildx**, som følger med Docker Desktop eller installeres separat med Colima. Se [Buildx for Lydia rådgiver](../../README.md#buildx-for-lydia-rådgiver).
 
-Dette let deg køyre opp frontend lokalt med alt av avhengigheitene som trengst.
-Dette vert orkestrert av docker-compose.
+| Krav | Bruk |
+| --- | --- |
+| Node.js 26 eller nyere | Kjører klienten og pnpm |
+| pnpm fra rotens `packageManager` | Installerer workspace-avhengigheter fra én lockfile |
+| Docker Desktop eller Colima med Docker CLI | Kjører containere lokalt |
+| Docker Compose 2.24.4 eller nyere | Starter tjenestene og støtter override-filen for lokal backend |
+| Docker Buildx | Bygger frackend med en BuildKit-secret |
+| GitHub-token med `read:packages` | Henter `@navikt`-pakker fra GitHub Packages |
+| Google Cloud CLI (`gcloud`) | Gir tilgang til det publiserte backend-imaget |
+| `psql` fra `libpq`, og `curl` | Laster inn testdata når du bruker `-i` |
 
-### Avhengigheiter som vert køyrd
+### Installer PostgreSQL-klienten
 
-- backend: lydia-api
-- postgres
-- kafka
-- wonderwall
-- mockOAuth2-server
+Databaseinitialisering med `-i` bruker `psql` på Mac-en. Installer klienten med Homebrew:
 
-### Tilgang til npm pakker på github
-
-Lag token på github med packages:read rettigheter. Autoriser token for navikt (klikk dropdown `Configure SSO`, velg navikt).
-Legg så dette inn i ~/.npmrc slik som dette:
-`//npm.pkg.github.com/:_authToken=<generert token med packages:read rettigheter>`
-
-Denne fila blir lest av pnpm også, så det er ikkje nødvendig med eiga pnpm-konfigurasjon.
-
-### Pakkeverktøy
-
-Prosjektet bruker [pnpm](https://pnpm.io/) som pakkeverktøy. Installer med:
-`brew install pnpm`
-eller `npm install -g pnpm`
-
-Husk å logge på gcp med `gcloud auth login --update-adc`
-
-### Før du startar
-
-Sjekk om du har postgresql-klient ved å køyre
-`psql --version`
-
-Installer ein postgresql-klient, for eksempel ved å gjere  
-`brew install libpq`  
-Legg så til psql i PATH. Du vil få instruksjonar på dette frå brew, og det ser litt sånn ut:
-
-> If you need to have libpq first in your PATH, run:  
-> echo 'export PATH="/opt/homebrew/opt/libpq/bin:$PATH"' >> ~/.zshrc
-
-Sjekk at du har colima `colima version`  
-Om du ikkje har colima, køyr `brew install colima`
-
-Sjekk at du har docker `docker -v`  
-Om du ikkje har docker, køyr `brew install docker`
-
-Vi skal leggje til linja `127.0.0.1 host.docker.internal` i fila `/etc/hosts` i rota av datamaskina di.
-Da vil nettlesaren automatisk fange opp wonderwall og mock-oauth2-server, som da vil resolve det til localhost.
-
-Dette kan du til dømes gjere ved å skrive `sudo vi /etc/hosts` i terminalen og så
-leggje til `127.0.0.1 host.docker.internal` nedst på ei ega linje.
-Sørg for at du har skrudd på administrator-rettar for brukaren din (privileges.app på mac).
-
-#### Tilgang til backend docker image
-
-`gcloud auth configure-docker europe-north1-docker.pkg.dev`  
-`gcloud auth login --update-adc`  
-`gcloud components install docker-credential-gcr`
-
-### Køyr server og frontend med avhengigheter:
-
-Pass på at du har ein køyrande docker-instans.
-For Colima gjer du dette ved å køyre `colima status` og eventuelt `colima start`
-
-Om du bruker Colima treng du også å køyre denne for å få ting til å fungere. Hugs å gjer brukaren din admin-rettar først.  
-`sudo rm -rf /var/run/docker.sock && sudo ln -s /Users/$(whoami)/.colima/docker.sock /var/run/docker.sock
-`
-
-Når du har docker på plass kan du køyre  
-`./run.sh -if` i rotmappa. Dette startar server og frontend med sine avhengigheiter.
-
-Besøk deretter http://localhost:2222 i din favorittbrowser.  
-Skjemaet som dukker opp her gjev deg høve til å endre kva rettar testbrukaren din har. I dei fleste tilfelle kan du skrive inn noko tilfeldig tekst og trykke "SIGN-IN".
-
-### Rydd opp etter deg når du er ferdig med testinga:
-
-`docker-compose down -v`
-(-v sletter volumes)
-
-Om du ikkje gjer dette risikerer du trøbbel neste gong. Det betyr også: om ting ikkje funker neste gong - start med `docker-compose down` i alle repo ;)
-
-#### Tving nedlastning og bygging av nye images
-
-For å tvinge nedlastning av nye images (feks hvis det har kommet ett nytt backend image siden sist kjøring) kan man kjøre:
-
-`docker-compose down && docker-compose build --pull`
-
-Nokre gonger vil ikkje lydia-api-imaget oppdatere seg. Dette kan du sjekke ved å gjere `docker images` og sjekke opprettingsdatoen for ghcr.io/navikt/lydia-api. For å slette imaget gjer du `docker rmi <IMAGE ID>`. IMAGE ID finn du i tabellen frå `docker images`.
-
-### Køyre frontend lokalt med lokal backend
-
-1. Åpne terminalvindu i `lydia-api`, sørg for at du har sjekket ut branchen du vil bygge.
-2. Kjør `./gradlew clean installDist`
-3. Gå til `lydia-radgiver-frontend` og åpne filen som heter `docker-compose.yaml`. 
-4. Finn linjen:
+```bash
+brew install libpq
+export PATH="$(brew --prefix libpq)/bin:$PATH"
 ```
-backend:
-    image: europe-north1-docker.pkg.dev/nais-management-233d/pia/lydia-api:latest
+
+Legg PATH-linjen i `~/.zshrc` hvis `psql` ikke finnes i en ny terminal.
+
+### Tilgang til backend-imaget
+
+Installer [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) hvis `gcloud` mangler. Logg inn og konfigurer Docker for Artifact Registry:
+
+```bash
+gcloud auth login
+gcloud auth configure-docker europe-north1-docker.pkg.dev
 ```
-5. Bytt den ut med dette (sjekk gjerne at det er rett path til `lydia-api` prosjektet ditt):
+
+Det publiserte backend-imaget er standard. Du trenger ikke klone eller bygge `lydia-api` for dette oppsettet.
+
+Legg til følgende linje i `/etc/hosts` hvis den ikke finnes fra før. Det krever administratorrettigheter:
+
+```text
+127.0.0.1 host.docker.internal
 ```
-backend:
-    build:
-        context: ../lydia-api
+
+Dette gjør innloggingsserverens adresse tilgjengelig fra nettleseren på Mac-en.
+
+## Første oppstart
+
+Fra monorepoets rot:
+
+```bash
+cd apps/lydia-radgiver-frontend
+./run.sh -i
 ```
-6. Åpne terminalvindu i `lydia-radgiver-frontend`
-9. Køyr `./run.sh -f` fra `lydia-radgiver-frontend` som vanlig. `-f` brukes her for å bygge backend imaget på nytt.
-10. Profit 🎉🎉🎉
 
-Hugs å ikkje committe endringa du har gjort i `docker-compose.yaml`.
+**`-i` sletter appens eksisterende Compose-volumes og laster inn testdata på nytt. Bruk det bare når du vil initialisere eller nullstille den lokale databasen.**
 
-## Deploy til NAIS
+Scriptet sjekker verktøyene, installerer klient- og serveravhengigheter fra monorepoets lockfile, starter tjenestene og kjører klienten. Åpne http://localhost:2222. Bruk fiktive opplysninger i den lokale innloggingsdialogen.
 
-// TODO skriv noko om 'frackend' og deploy til NAIS
+## Daglig bruk
 
-## Koble til postgresql lokalt via docker-compose oppsett
+Fra `apps/lydia-radgiver-frontend`:
 
-Sjekk https://github.com/navikt/lydia-api#koble-til-postgresql-lokalt-via-docker-compose-oppsett
+```bash
+./run.sh
+```
 
----
+Oppstarten bruker `docker compose up -d --build`. Images bygges med cache, slik at endringer i Dockerfile og avhengigheter blir med uten separat `docker compose build frackend`. Databasen beholdes.
 
-## Ymse feilsøking
+| Flagg | Handling |
+| --- | --- |
+| `-h` | Vis hjelp uten å starte tjenester |
+| `-l` | Bygg og bruk lokal `lydia-api` |
+| `-f` | Hent publiserte tjeneste-images på nytt og oppdater baseimages for lokale bygg |
+| `-i` | Slett lokale Compose-volumes og last inn testdata på nytt |
+
+Flagg kan kombineres. `./run.sh -lf` oppdaterer images og bruker lokal backend. `./run.sh -il` initialiserer databasen og bruker lokal backend, **og sletter eksisterende lokale data**.
+
+Stopp klienten med `Ctrl+C`. Containerne fortsetter å kjøre. Stopp dem ved behov uten å slette databasen:
+
+```bash
+docker compose stop
+```
+
+Se status og logger fra samme mappe:
+
+```bash
+docker compose ps
+docker compose logs --tail=100 backend frackend
+```
+
+## Utvikle mot lokal lydia-api
+
+Repoene må ligge ved siden av hverandre:
+
+```text
+arbeidsmappe/
+  pia-frontend-monorepo/
+  lydia-api/
+```
+
+Bygg Kotlin-backenden fra `lydia-api`. Se [backendens README](https://github.com/navikt/lydia-api#readme) for Java-krav og oppsett:
+
+```bash
+./gradlew clean installDist
+```
+
+Gå deretter til `pia-frontend-monorepo/apps/lydia-radgiver-frontend` og kjør:
+
+```bash
+./run.sh -l
+```
+
+Flagget laster `docker-compose.local-backend.yaml` i tillegg til hovedfilen. Det bygger fra `../../../lydia-api`, uten å endre hovedfilen eller tagge det publiserte imaget. Kjør Gradle-steget igjen etter backend-endringer, og start med `./run.sh -l` på nytt. Uten `-l` brukes det publiserte imaget igjen.
+
+## Feilsøking
+
+### GitHub Packages svarer 401
+
+Følg [oppsettet for GitHub Packages](../../README.md#github-packages). Et token som bare er tilgjengelig i Mac-ens miljøvariabler, er ikke automatisk tilgjengelig i Docker-bygget. Ikke skriv tokenverdier i logger eller del dem i feilmeldinger.
+
+### Buildx mangler eller classic builder støtter ikke secrets
+
+Sjekk `docker buildx version`, og registrer pluginen som beskrevet i [Buildx-oppsettet](../../README.md#buildx-for-lydia-rådgiver). Fjern eventuell `DOCKER_BUILDKIT=0`. Du trenger normalt ikke sette `DOCKER_BUILDKIT=1` i `~/.zshrc`.
+
+### EAI_AGAIN mot registry.npmjs.org
+
+Dette er en DNS-feil, ikke en tokenfeil. Test fra en container:
+
+```bash
+docker run --rm node:26-alpine \
+  node -e 'require("node:dns").lookup("registry.npmjs.org", console.log)'
+```
+
+En IP-adresse med `null` som første verdi betyr at oppslaget lyktes. Hvis oppslaget fortsatt feiler, kan en restart av container-runtime hjelpe. **Restart stopper kjørende containere i den aktuelle runtime-en, også tjenester for andre prosjekter.**
+
+Med Docker Desktop bruker du **Troubleshoot → Restart Docker Desktop**. Med Colima kjører du:
+
+```bash
+colima stop
+colima start
+```
+
+### Oppstart feiler etter overgang fra gammelt repo
+
+Stopp den gamle stacken fra den gamle checkouten med `docker-compose down` eller `docker compose down`, uten `-v`. Sjekk at ingen andre apper bruker portene 2222, 3000, 5173, 5432, 6379, 6969, 8080, 9090 eller 9092–9094. Ikke slett volumes eller andre prosjekters images som første feilsøkingssteg.
+
+## Historiske feilsøkingsnotater
+
+Notatene under er bevart fra det gamle repoet. De inneholder utdaterte Node-versjoner, stier og script-flagg. Bruk oppskriften over for dagens oppsett. **Ikke følg historiske råd om sletting av volumes eller generell Docker-opprydding uten å avklare hvilke data og prosjekter det rammer.**
 
 ### Applikasjonen køyrer fint, men etter innlogging får du beskjed om å logge inn på nytt
 
