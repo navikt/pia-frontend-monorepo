@@ -1,0 +1,6 @@
+services:
+  backend:
+    image: !reset null
+    platform: !reset null
+    build:
+      context: ../../../lydia-api
