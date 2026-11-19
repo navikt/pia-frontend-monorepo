@@ -8,6 +8,8 @@ Følg [felles oppsett i monorepoets README](../../README.md#felles-oppsett) for 
 
 Start Docker Desktop eller Colima som beskrevet i [containeroppsettet](../../README.md#containeroppsett-på-macos). Vanlig lokal oppstart bruker ferdige images og krever ikke Buildx.
 
+For lokal testinnlogging må `host.docker.internal` også kunne slås opp fra nettleseren på Mac-en. Legg til `127.0.0.1 host.docker.internal` i `/etc/hosts` hvis navnet ikke allerede peker på localhost. Dette krever administratorrettigheter.
+
 `run.sh` bruker kommandoen `docker-compose`. Kontroller at den er tilgjengelig:
 
 ```bash
