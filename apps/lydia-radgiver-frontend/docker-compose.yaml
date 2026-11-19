@@ -206,6 +206,8 @@ services:
     build:
       context: ../..
       dockerfile: apps/lydia-radgiver-frontend/server/Dockerfile.dev
+      secrets:
+        - npmrc
     depends_on:
       - backend
       - valkey
@@ -233,6 +235,10 @@ services:
     volumes:
       - ./server:/home/node/app/apps/lydia-radgiver-frontend/server
     restart: unless-stopped
+
+secrets:
+  npmrc:
+    file: ${HOME}/.npmrc
 
 volumes:
   postgres-data:
