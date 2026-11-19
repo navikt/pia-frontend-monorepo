@@ -6,7 +6,8 @@ COPY apps/lydia-radgiver-frontend/server/package.json apps/lydia-radgiver-fronte
 COPY apps/lydia-radgiver-frontend/client/package.json apps/lydia-radgiver-frontend/client/package.json
 COPY apps/fia-arbeidsgiver-frontend/package.json apps/fia-arbeidsgiver-frontend/package.json
 COPY apps/min-ia/package.json apps/min-ia/package.json
-RUN pnpm install --frozen-lockfile --filter pia-lydia-server --config.node-linker=hoisted
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
+    pnpm install --frozen-lockfile --filter pia-lydia-server --config.node-linker=hoisted
 COPY apps/lydia-radgiver-frontend/server apps/lydia-radgiver-frontend/server
 WORKDIR /home/node/app/apps/lydia-radgiver-frontend/server
 
