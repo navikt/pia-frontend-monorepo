@@ -6,7 +6,21 @@ Denne kopien bygges og testes i monorepoets [Min IA-workflow](../../.github/work
 
 # Kjøre lokalt med hot-reload
 
-- Autentiser deg i Naisdevice hvis du skal bruke NAVs dekoratør.
+Opprett `apps/min-ia/.env.local` med følgende innhold før du starter appen:
+
+```dotenv
+DECORATOR_ENV=dev
+DECORATOR_BREADCRUMB_THIS_PAGE_URL=https://forebygge-fravar.intern.dev.nav.no/forebygge-fravar
+MIN_SIDE_ARBEIDSGIVER_URL=https://arbeidsgiver.intern.dev.nav.no/min-side-arbeidsgiver
+SYKEFRAVARSSTATISTIKK_URL=http://localhost:3000/forebygge-fravar/sykefravarsstatistikk
+KONTAKT_OSS_ARBEIDSGIVER_URL=https://arbeidsgiver-kontakt-oss.dev.nav.no/kontakt-oss
+```
+
+Variablene konfigurerer dekoratøren og lenkene på forsiden. Sykefraværsstatistikken peker på den lokale appen, mens de andre URL-ene peker på utviklingsmiljøene. Filen er ignorert av Git. Start dev-serveren på nytt hvis du endrer den.
+
+Kjør kommandoene nedenfor fra `apps/min-ia`:
+
+- Autentiser deg i Naisdevice hvis du skal bruke Navs dekoratør.
 - Installer avhengigheter: `pnpm install`
 - Kjør opp applikasjon: `pnpm dev`
 - Åpne applikasjonen på `http://localhost:3000/forebygge-fravar` (for Safari browser, legg til `"ws://localhost:3000",` i `connect-src` variabel i `sp.js` fil.
