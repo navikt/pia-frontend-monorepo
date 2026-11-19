@@ -4,50 +4,92 @@ Frontend for kartleggingsverktøy
 
 ## Forhåndskrav
 
-### Installer pnpm
+Følg [felles oppsett i monorepoets README](../../README.md#felles-oppsett) for Node.js, pnpm, GitHub Packages og installasjon av avhengigheter. Bruk Node.js 26 eller nyere og pnpm-versjonen angitt i monorepoets `package.json`.
 
-```shell
-brew install pnpm
+Start Docker Desktop eller Colima som beskrevet i [containeroppsettet](../../README.md#containeroppsett-på-macos). Vanlig lokal oppstart bruker ferdige images og krever ikke Buildx.
+
+`run.sh` bruker kommandoen `docker-compose`. Kontroller at den er tilgjengelig:
+
+```bash
+docker info
+docker-compose version
 ```
 
-Eller med npm:
+## Kjør lokalt med run.sh
 
-```shell
-npm install -g pnpm
+Etter engangsoppsettet starter du appen fra monorepoets rot slik:
+
+```bash
+cd apps/fia-arbeidsgiver-frontend
+./run.sh
 ```
 
-### Sjekk minimum node versjon
+Scriptet starter Compose-tjenestene, frontend og mocks. Frontend og mocks kjører direkte på maskinen, mens blant annet Wonderwall og mock-OAuth-serveren kjører i Docker.
 
-`node -v` må være >= `18.17.x`
+Backend-host må være `localhost:3100` for å bruke de lokale mockene. Hvis dette ikke allerede er satt i ditt lokale miljø, start scriptet med verdien eksplisitt:
 
-Oppdater til ny node ved å feks bruke `nvm`:
-
-```shell
-nvm install 18.18.2
-nvm use 18.18.2
+```bash
+FIA_ARBEIDSGIVER_HOSTNAME=localhost:3100 ./run.sh
 ```
 
-## Getting Started
+Verdien skal ikke inneholde `http://`. Ved lokal utvikling peker `instrumentation.ts` automatisk Texas-endepunktene mot mock-serveren på port 3100.
 
-1. Sett opp en miljøvariabel som heter `NODE_AUTH_TOKEN=<token-med-leserettigheter-i-gpr`.
-2. Installer avhengigheter med `pnpm install`
-3. Start utviklingsserveren med `./run.sh` eller ved å kjøre mock server og dev server i separate terminaler (se under).
-4. Åpne appen ved å gå til [http://localhost:2222](http://localhost:2222)
+Åpne **http://localhost:2222**, og følg den lokale testinnloggingen. Bruk denne adressen også for vert-lenker, slik at forespørslene går gjennom Wonderwall.
 
-## run.sh eller separate terminaler?
+| Tjeneste | Adresse | Oppgave |
+| --- | --- | --- |
+| Wonderwall | http://localhost:2222 | Inngang til appen med lokal testinnlogging |
+| Next.js | http://localhost:3000 | Frontend bak Wonderwall |
+| Mocks | http://localhost:3100 | Backend-mocks og Texas-mocks |
+| Mock-OAuth-server | http://localhost:6969 | Utsteder tokens til testinnloggingen |
 
-Du kan velge mellom å kjøre både mocks og frontend med `./run.sh` og å kjøre dem separat.
+Port 3000 må være ledig. Stopp for eksempel Min IA før du starter Fia.
 
-### Separate terminaler (anbefalt)
+### Kan appen kjøres uten Docker?
 
-Du kan også kjøre to terminaler, hvor du kjører mocks og frontend separat. Dette vil gi deg litt mer kontroll, og du vil ikke oppleve de samme problemene med prosesser som fremdeles kjører i bakgrunnen etter avslutning.
-Først startes wonderwall med `docker-compose up -d`. Så startes frontend med `pnpm dev` og mocks startes med `pnpm mocks`.
+Frontend og mocks kan startes uten Docker, men dette er ikke et komplett oppsett for vert-flyten. Vert-API-ene krever et innkommende token, som Wonderwall sender videre etter testinnlogging. Forespørsler uten token avvises før appen kaller Texas-mockene.
 
-### run.sh
+Repoet har ikke en ferdig oppskrift for å kjøre hele vert-flyten uten Docker.
 
-Å kjøre med run.sh er "enklere" men kan føre til noen problemer. Du vil kunne ende opp med prosesser som fremdeles kjører etter at du har avsluttet.
-Du kan avslutte prosessene som kjører i bakgrunnen med `./run.sh -ke`.
-Det vil også være vanskeligere å se logg fra de forskjellige prosessene.
+### Alternativ med separate terminaler
+
+Dette gir separate logger og gjør det enklere å stoppe frontend og mocks. Ikke kjør dette samtidig med `run.sh`.
+
+Start innloggingstjenestene fra monorepoets rot:
+
+```bash
+docker compose -f apps/fia-arbeidsgiver-frontend/docker-compose.yaml up -d authserver wonderwall
+```
+
+Start mocks og frontend i hver sin terminal, begge fra monorepoets rot:
+
+```bash
+pnpm --filter fia-arbeidsgiver-frontend mocks
+```
+
+```bash
+FIA_ARBEIDSGIVER_HOSTNAME=localhost:3100 \
+  pnpm --filter fia-arbeidsgiver-frontend dev
+```
+
+Åpne fortsatt http://localhost:2222. Stopp frontend og mocks med `Ctrl+C` i hver terminal. Stopp deretter innloggingstjenestene fra monorepoets rot:
+
+```bash
+docker compose -f apps/fia-arbeidsgiver-frontend/docker-compose.yaml stop wonderwall authserver
+```
+
+`run.sh` starter frontend i bakgrunnen. Hvis en prosess fortsatt kjører etter at du har avsluttet scriptet, må du stoppe den før du starter appen på nytt.
+
+## Feilsøking
+
+| Symptom | Sjekk |
+| --- | --- |
+| Bare banneret vises, og `/api/<id>/vert/kontekst` gir 401 | Åpne http://localhost:2222 i stedet for port 3000. Kontroller at `authserver` og `wonderwall` kjører. |
+| Nettleseren får ikke kontakt med port 2222 | Kontroller at Docker kjører. Bruk `docker compose ps` og eventuelt `docker compose logs authserver wonderwall` fra appmappen. |
+| API-kall gir tilkoblingsfeil eller manglende host-konfigurasjon | Kontroller at mocks kjører på port 3100, og start appen med `FIA_ARBEIDSGIVER_HOSTNAME=localhost:3100` som vist over. |
+| Port 3000 er opptatt | Stopp appen som bruker porten. Wonderwall videresender til port 3000, så det er ikke nok å starte Next.js på en annen port. |
+| `docker-compose: command not found` | Scriptet bruker `docker-compose`, selv om `docker compose` er tilgjengelig. Kontroller Compose-installasjonen, eller bruk oppskriften med separate terminaler. |
+| Faro logger `Delivery retries exhausted` | Telemetri blir ikke levert. Dette er separat fra API-enes 401-feil. Kontroller telemetritjenestene i Compose og `FARO_URL` i ditt lokale miljø hvis du trenger telemetri. |
 
 ## Testing
 
