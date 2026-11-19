@@ -79,10 +79,7 @@ services:
 
   backend:
     image: europe-north1-docker.pkg.dev/nais-management-233d/pia/lydia-api:latest
-
-    # -- kan slettes når vi bygger image for moderne maccer også
     platform: linux/amd64
-    # --
 
     depends_on:
       - postgres
