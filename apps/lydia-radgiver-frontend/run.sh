@@ -146,7 +146,7 @@ if [[ "$initialize_database" == true ]]; then
 
   postgres_ready=false
   for attempt in {1..30}; do
-    if "${compose[@]}" exec -T postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+    if "${compose[@]}" exec -T postgres pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1; then
       postgres_ready=true
       break
     fi
