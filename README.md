@@ -35,28 +35,104 @@ Den globale pnpm-installasjonen kan være versjon 12. Inne i repoet velger pnpm 
 
 ### GitHub Packages
 
-Appene bruker `@navikt`-pakker fra GitHub Packages. Lag et personlig GitHub-token med `read:packages`, og autoriser det for `navikt` under **Configure SSO**. Legg denne linjen i din lokale `~/.npmrc`, og erstatt plassholderen med tokenet:
+Appene bruker `@navikt`-pakker fra GitHub Packages. Bruk et eget personal access token (classic) for pakkehenting, ikke OAuth-tokenet fra `gh auth token`. Lag tokenet under **Settings → Developer settings → Personal access tokens → Tokens (classic)** på [GitHub](https://github.com/settings/tokens). Velg `read:packages`, sett en utløpsdato, og autoriser tokenet for organisasjonen `navikt` under **Configure SSO → Authorize**.
 
-```ini
-//npm.pkg.github.com/:_authToken=<ditt-token>
+#### Lagre PAT-et i macOS Nøkkelring
+
+Velg enten Nøkkelringtilgang eller kommandolinja.
+
+**Med Nøkkelringtilgang:** Åpne **Nøkkelringtilgang (Keychain Access)** på Mac-en. Velg nøkkelringen **login**, og opprett et nytt passordobjekt via **Arkiv → Nytt passordobjekt**:
+
+| Felt | Verdi |
+| --- | --- |
+| Navn på nøkkelringobjekt (Keychain Item Name) | `gh-pat-read-package` |
+| Kontonavn (Account Name) | Ditt lokale macOS-brukernavn, som du finner med `printf '%s\n' "$USER"` |
+| Passord (Password) | PAT-et du opprettet på GitHub |
+
+Lim inn tokenet i passordfeltet i Nøkkelringtilgang, ikke i en terminalkommando. Kontonavnet må samsvare med `$USER`, som ikke nødvendigvis er GitHub-brukernavnet ditt.
+
+**Fra kommandolinja:** Kjør:
+
+```zsh
+security add-generic-password -a "$USER" -s "gh-pat-read-package" -w
 ```
 
-Behold eventuelle andre innstillinger i filen. Ikke legg tokenet i repoets `.npmrc`, shellhistorikken eller Git. Lokal `pnpm install` leser autentiseringen fra `~/.npmrc`.
+`-w` skal stå sist, uten tokenet som argument. Da ber kommandoen deg skrive inn passordet skjult. Lim inn PAT-et ved denne forespørselen, ikke på kommandolinja, slik at tokenet ikke havner i shellhistorikken eller prosessargumentene. Oppføringen lagres i standardnøkkelringen.
+
+Hvis oppføringen allerede finnes, bruk Nøkkelringtilgang for å oppdatere den, eller legg `-U` før `-w` i kommandoen.
+
+#### Hent tokenet bare når en kommando trenger det
+
+Legg denne funksjonen i `~/.zshrc`:
+
+```zsh
+with-github-packages() {
+  local token
+  token="$(security find-generic-password \
+    -s gh-pat-read-package -a "$USER" -w)" || return
+  NPM_TOKEN="$token" "$@"
+}
+```
+
+`security` er macOS-verktøyet for Nøkkelringen. Funksjonen stopper hvis den ikke får hentet tokenet. macOS kan be deg godkjenne tilgangen.
+
+Fjern gamle tilordninger som `export NPM_TOKEN=ghp_...` fra `.zshrc` og eventuelle andre oppstartsfiler. Fjern også tokenverdien fra `~/.npmrc`. Ikke flytt den til en annen konfigurasjonsfil. Hvis tokenet har vært committet eller delt, tilbakekall det på GitHub og lag et nytt.
+
+Kjør `unset NPM_TOKEN` i den eksisterende terminalen, og åpne deretter en ny terminal for å laste den oppdaterte `.zshrc`. Funksjonsdefinisjonen henter ikke tokenet ved terminaloppstart. `with-github-packages` setter `NPM_TOKEN` bare for kommandoen du sender inn og prosessene den starter.
+
+#### Referer til miljøvariabelen i npmrc
+
+Bruk denne autentiseringslinjen i din lokale `~/.npmrc`:
+
+```ini
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+```
+
+`${NPM_TOKEN}` skal stå bokstavelig i filen, ikke erstattes med tokenverdien. Behold eventuelle andre innstillinger. Se også [Navs anbefalinger for herding av pakkebehandlere](https://sikkerhet.nav.no/docs/sikker-utvikling/klientsikkerhet#herd-pakkebehandlerne-dine).
+
+Ikke legg tokenet i repoets `.npmrc`, shellhistorikken eller Git. Ikke bruk `echo "$NPM_TOKEN"` eller kjør `security find-generic-password ... -w` alene, siden det skriver ut tokenet. Unngå shell-sporing (`set -x`) når du kjører funksjonen.
+
+#### Sjekk hvordan funksjonen avgrenser tokenet
+
+Sjekk om tokenet er satt i terminalen uten å vise verdien:
+
+```zsh
+[[ -n "${NPM_TOKEN:-}" ]] && echo "NPM_TOKEN er satt" || echo "NPM_TOKEN er tom"
+```
+
+Etter at du har fjernet gamle tilordninger og kjørt `unset NPM_TOKEN`, skal dette gi `NPM_TOKEN er tom`.
+
+Kjør samme sjekk som en kommando gjennom funksjonen:
+
+`zsh -f` starter en ny shell-prosess uten å laste brukerens oppstartsfiler, som `.zshrc`. `-c` kjører kommandoen i strengen som følger, og avslutter. Prosessen arver `NPM_TOKEN` fra funksjonen, uten at innstillinger i `.zshrc` påvirker testen.
+
+```zsh
+with-github-packages zsh -f -c \
+  '[[ -n "${NPM_TOKEN:-}" ]] && echo "NPM_TOKEN er satt" || echo "NPM_TOKEN er tom"'
+```
+
+Dette skal gi `NPM_TOKEN er satt`. Kjør deretter den første sjekken igjen i terminalen. Den skal fortsatt gi `NPM_TOKEN er tom`: tokenet var bare tilgjengelig for kommandoen og prosessene den startet.
+
+Ikke bruk `with-github-packages && ...` uten å sende inn en kommando. Med funksjonen over kan en tom kommandoliste sette `NPM_TOKEN` i den eksisterende terminalen, i stedet for å avgrense den til en kommando.
+
+Et permanent eksportert token arves av alle prosesser du starter fra terminalen, også de som ikke trenger GitHub Packages. Funksjonen begrenser denne tilgangen til kommandoene du velger. Den hindrer ikke disse kommandoene eller underprosessene deres i å lese tokenet.
 
 ### Installer avhengigheter
 
 Fra monorepoets rot, installer avhengighetene én gang for hele workspacet, ikke separat i hver app:
 
 ```bash
-pnpm --version
-pnpm install --frozen-lockfile
+with-github-packages pnpm --version
+with-github-packages pnpm install --frozen-lockfile
 ```
 
 Roten har én `pnpm-lock.yaml` og ett `pnpm-workspace.yaml` for alle appene.
 
+Eksemplene for lokal kjøring og sjekker bruker også `with-github-packages`. pnpm leser `~/.npmrc` selv når kommandoen ikke henter pakker, og kan varsle `Failed to replace env in config: ${NPM_TOKEN}` hvis variabelen mangler. Wrapperen unngår dette varselet; lint og tester trenger normalt ikke tokenet når avhengighetene allerede er installert.
+
 ## Containeroppsett på macOS
 
-Fia arbeidsgiver og Lydia bruker Docker Compose ved vanlig lokal oppstart. Velg enten Docker Desktop eller Colima. Min IA kjører med `pnpm dev` uten Docker og trenger ikke dette oppsettet.
+Fia arbeidsgiver og Lydia bruker Docker Compose ved vanlig lokal oppstart. Velg enten Docker Desktop eller Colima. Min IA kjører med `with-github-packages pnpm dev` uten Docker og trenger ikke dette oppsettet.
 
 ### Docker Desktop
 
@@ -114,9 +190,9 @@ Hvis lenken allerede finnes, kontroller `docker buildx version`. BuildKit brukes
 
 ### Hvordan lokal npmrc håndteres
 
-Lydias Compose-oppsett bruker `${HOME}/.npmrc` som en BuildKit-secret. `server/Dockerfile.dev` monterer filen på `/root/.npmrc` bare under `RUN`-steget som kjører `pnpm install`. Selve secret-mounten lagres ikke i image-lagene. Dockerfile kopierer også repoets `.npmrc`, men det er en annen fil med registry-innstillinger. Den skal ikke inneholde tokens.
+Lydias Compose-oppsett bruker `${HOME}/.npmrc` og miljøvariabelen `NPM_TOKEN` som to BuildKit-secrets. `server/Dockerfile.dev` monterer filen på `/root/.npmrc` og gjør tokenet tilgjengelig som `NPM_TOKEN` bare under `RUN`-steget som kjører `pnpm install`. pnpm leser variabelreferansen fra npmrc-filen. Secret-mountene lagres ikke i image-lagene eller som permanente `ENV`-innstillinger. Dockerfile kopierer også repoets `.npmrc`, men det er en annen fil med registry-innstillinger. Den skal ikke inneholde tokens.
 
-Secreten gjøres tilgjengelig for den valgte BuildKit-builderen. Med en lokal builder i Colima eller Docker Desktop skjer dette på utviklerens maskin. En ekstern builder vil motta secreten. Kontroller Docker-context og valgt builder, og unngå at `~/.npmrc` inneholder flere credentials enn bygget trenger.
+Secrets gjøres tilgjengelige for den valgte BuildKit-builderen. Med en lokal builder i Colima eller Docker Desktop skjer dette på utviklerens maskin. En ekstern builder vil motta dem. Installeringen sender tokenet til GitHub Packages for autentisering, og installasjonsprosesser kan lese det under steget. Kontroller Docker-context og valgt builder, og unngå at `~/.npmrc` inneholder flere credentials enn bygget trenger.
 
 ### Forskjellen mellom lokal utvikling og CI for Lydia
 
@@ -132,7 +208,7 @@ Deretter pakker CI resultatet med produksjonens [Dockerfile](apps/lydia-radgiver
 | --- | --- | --- |
 | Lydia rådgiver | Klienten kjører på Mac-en. Frackend bygges i Docker og installerer pakker der. | Ja, for å montere `~/.npmrc` under frackend-bygget. |
 | Fia arbeidsgiver | Frontend og mocks kjører på Mac-en. Compose starter ferdige tjeneste-images. | Nei, vanlig lokal oppstart bygger ingen images. |
-| Min IA | `pnpm dev` kjører appen på Mac-en uten Docker. | Nei, ikke for denne oppstartsmåten. |
+| Min IA | `with-github-packages pnpm dev` kjører appen på Mac-en uten Docker. | Nei, ikke for denne oppstartsmåten. |
 
 Fia arbeidsgiver og Min IA installerer Nav-pakkene direkte på Mac-en med autentisering fra `~/.npmrc`. De trenger derfor ikke montere filen under et Docker-bygg. Min IA støtter også valgfri Docker-bygging; Buildx kan være aktuelt da. Se [Min IA-README-en](apps/min-ia/readme.md#kjøre-applikasjonen-med-docker).
 
@@ -142,15 +218,15 @@ Kjør kommandoene fra monorepoets rot etter engangsoppsettet i appens README:
 
 | App | Kommando |
 | --- | --- |
-| Fia arbeidsgiver | `cd apps/fia-arbeidsgiver-frontend && ./run.sh` |
-| Lydia rådgiver | `cd apps/lydia-radgiver-frontend && ./run.sh` |
-| Min IA | `pnpm --filter min-ia dev` |
+| Fia arbeidsgiver | `cd apps/fia-arbeidsgiver-frontend && with-github-packages ./run.sh` |
+| Lydia rådgiver | `cd apps/lydia-radgiver-frontend && with-github-packages ./run.sh` |
+| Min IA | `with-github-packages pnpm --filter min-ia dev` |
 
-Fia og Lydia starter lokale avhengigheter med Docker Compose via `run.sh`. For Fia kan du også kjøre `pnpm dev` og `pnpm mocks` i hver sin terminal fra appmappen. Se appenes README-er over for krav til Docker, innlogging og lokalt oppsett.
+Fia og Lydia starter lokale avhengigheter med Docker Compose via `run.sh`. For Fia kan du også kjøre `with-github-packages pnpm dev` og `with-github-packages pnpm mocks` i hver sin terminal fra appmappen. Se appenes README-er over for krav til Docker, innlogging og lokalt oppsett.
 
-For Lydia beskriver [kom-i-gang-oppskriften](apps/lydia-radgiver-frontend/README.md#oppsett-for-lydia) PostgreSQL-klienten, tilgang til backend-imaget og lokal navneoppløsning for innlogging. Første oppstart med testdata kjøres med `./run.sh -i` fra appmappen. **`-i` sletter eksisterende lokale databasedata.** Deretter brukes `./run.sh` uten flagg.
+For Lydia beskriver [kom-i-gang-oppskriften](apps/lydia-radgiver-frontend/README.md#oppsett-for-lydia) PostgreSQL-klienten, tilgang til backend-imaget og lokal navneoppløsning for innlogging. Første oppstart med testdata kjøres med `with-github-packages ./run.sh -i` fra appmappen. **`-i` sletter eksisterende lokale databasedata.** Deretter brukes `with-github-packages ./run.sh` uten flagg.
 
-Lydia bruker publisert `lydia-api`-image som standard. `./run.sh -l` velger lokal backend fra et `lydia-api`-repo ved siden av monorepoet. Scriptet installerer klient- og serveravhengighetene og bygger Docker-images med cache ved oppstart.
+Lydia bruker publisert `lydia-api`-image som standard. `with-github-packages ./run.sh -l` velger lokal backend fra et `lydia-api`-repo ved siden av monorepoet. Scriptet installerer klient- og serveravhengighetene og bygger Docker-images med cache ved oppstart.
 
 ## Fra separate frontend-repoer
 
@@ -172,11 +248,11 @@ Kjør lint, tester og bygg fra roten:
 
 | App | Lint | Tester | Bygg |
 | --- | --- | --- | --- |
-| Fia arbeidsgiver | `pnpm lint:fia` | `pnpm test:fia` | `pnpm build:fia` |
-| Lydia rådgiver | `pnpm lint:lydia` | `pnpm test:lydia` | `pnpm build:lydia` |
-| Min IA | `pnpm lint:min-ia` | `pnpm test:min-ia` | `pnpm build:min-ia` |
+| Fia arbeidsgiver | `with-github-packages pnpm lint:fia` | `with-github-packages pnpm test:fia` | `with-github-packages pnpm build:fia` |
+| Lydia rådgiver | `with-github-packages pnpm lint:lydia` | `with-github-packages pnpm test:lydia` | `with-github-packages pnpm build:lydia` |
+| Min IA | `with-github-packages pnpm lint:min-ia` | `with-github-packages pnpm test:min-ia` | `with-github-packages pnpm build:min-ia` |
 
-`pnpm test:changes` tester logikken som velger berørte apper i [Fia-workflowen](.github/workflows/fia-arbeidsgiver-frontend.yaml) og [Lydia-workflowen](.github/workflows/lydia-radgiver-frontend.yaml). Min IA bruker [hovedworkflowen](.github/workflows/min-ia.yaml) og [branch-check-workflowen](.github/workflows/min-ia-branch-check.yaml).
+`with-github-packages pnpm test:changes` tester logikken som velger berørte apper i [Fia-workflowen](.github/workflows/fia-arbeidsgiver-frontend.yaml) og [Lydia-workflowen](.github/workflows/lydia-radgiver-frontend.yaml). Min IA bruker [hovedworkflowen](.github/workflows/min-ia.yaml) og [branch-check-workflowen](.github/workflows/min-ia-branch-check.yaml).
 
 ## Lisens
 
