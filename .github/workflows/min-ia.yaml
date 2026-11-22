@@ -210,7 +210,7 @@ jobs:
   deploy-branch-to-dev:
     name: Deploy ${{ matrix.application }} branch to dev-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/chore/sync-min-ia'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/min-ia-runtime-error-decorator'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
