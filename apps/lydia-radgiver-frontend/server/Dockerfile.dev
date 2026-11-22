@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM node:26-alpine
 RUN npm install -g pnpm@11.13.1
 WORKDIR /home/node/app
@@ -7,6 +8,7 @@ COPY apps/lydia-radgiver-frontend/client/package.json apps/lydia-radgiver-fronte
 COPY apps/fia-arbeidsgiver-frontend/package.json apps/fia-arbeidsgiver-frontend/package.json
 COPY apps/min-ia/package.json apps/min-ia/package.json
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
+    --mount=type=secret,id=npm_token,env=NPM_TOKEN,required=true \
     pnpm install --frozen-lockfile --filter pia-lydia-server --config.node-linker=hoisted
 COPY apps/lydia-radgiver-frontend/server apps/lydia-radgiver-frontend/server
 WORKDIR /home/node/app/apps/lydia-radgiver-frontend/server
