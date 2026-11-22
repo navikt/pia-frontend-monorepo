@@ -166,8 +166,6 @@ jobs:
       contents: read
       security-events: write
       id-token: write
-    env:
-      TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
     steps:
       - uses: navikt/pia-actions/trivy-scan@80bfd2bc5d4e1eac799d806fff2a018829ff04c4 # v1.1.17
         with:
