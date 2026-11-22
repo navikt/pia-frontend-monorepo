@@ -15,6 +15,8 @@ Arbeidsverktøy for IA-rådgivere. Klienten kjører på Mac-en, mens Docker Comp
 
 Følg først [fellesoppsettet](../../README.md#felles-oppsett) og [containeroppsettet for Docker Desktop eller Colima](../../README.md#containeroppsett-på-macos) i monorepoets README. **Lydia krever Buildx**, som følger med Docker Desktop eller installeres separat med Colima. Se [Buildx for Lydia rådgiver](../../README.md#buildx-for-lydia-rådgiver).
 
+Sett opp PAT-et i macOS Nøkkelring, funksjonen `with-github-packages` i `.zshrc` og `${NPM_TOKEN}` i `~/.npmrc` som beskrevet under [GitHub Packages](../../README.md#github-packages). Kjør oppstartskommandoene gjennom funksjonen. Den sender tokenet til `run.sh`, og Compose videresender det som en BuildKit-secret under pakkeinstallasjonen. Bash-scriptet trenger ikke hente tokenet fra Nøkkelringen eller laste `.zshrc`.
+
 | Krav | Bruk |
 | --- | --- |
 | Node.js 26 eller nyere | Kjører klienten og pnpm |
@@ -62,7 +64,7 @@ Fra monorepoets rot:
 
 ```bash
 cd apps/lydia-radgiver-frontend
-./run.sh -i
+with-github-packages ./run.sh -i
 ```
 
 **`-i` sletter appens eksisterende Compose-volumes og laster inn testdata på nytt. Bruk det bare når du vil initialisere eller nullstille den lokale databasen.**
@@ -74,7 +76,7 @@ Scriptet sjekker verktøyene, installerer klient- og serveravhengigheter fra mon
 Fra `apps/lydia-radgiver-frontend`:
 
 ```bash
-./run.sh
+with-github-packages ./run.sh
 ```
 
 Oppstarten bruker `docker compose up -d --build`. Images bygges med cache, slik at endringer i Dockerfile og avhengigheter blir med uten separat `docker compose build frackend`. Databasen beholdes.
@@ -86,7 +88,7 @@ Oppstarten bruker `docker compose up -d --build`. Images bygges med cache, slik 
 | `-f` | Hent publiserte tjeneste-images på nytt og oppdater baseimages for lokale bygg |
 | `-i` | Slett lokale Compose-volumes og last inn testdata på nytt |
 
-Flagg kan kombineres. `./run.sh -lf` oppdaterer images og bruker lokal backend. `./run.sh -il` initialiserer databasen og bruker lokal backend, **og sletter eksisterende lokale data**.
+Flagg kan kombineres. `with-github-packages ./run.sh -lf` oppdaterer images og bruker lokal backend. `with-github-packages ./run.sh -il` initialiserer databasen og bruker lokal backend, **og sletter eksisterende lokale data**.
 
 Stopp klienten med `Ctrl+C`. Containerne fortsetter å kjøre. Stopp dem ved behov uten å slette databasen:
 
@@ -120,16 +122,16 @@ Bygg Kotlin-backenden fra `lydia-api`. Se [backendens README](https://github.com
 Gå deretter til `pia-frontend-monorepo/apps/lydia-radgiver-frontend` og kjør:
 
 ```bash
-./run.sh -l
+with-github-packages ./run.sh -l
 ```
 
-Flagget laster `docker-compose.local-backend.yaml` i tillegg til hovedfilen. Det bygger fra `../../../lydia-api`, uten å endre hovedfilen eller tagge det publiserte imaget. Kjør Gradle-steget igjen etter backend-endringer, og start med `./run.sh -l` på nytt. Uten `-l` brukes det publiserte imaget igjen.
+Flagget laster `docker-compose.local-backend.yaml` i tillegg til hovedfilen. Det bygger fra `../../../lydia-api`, uten å endre hovedfilen eller tagge det publiserte imaget. Kjør Gradle-steget igjen etter backend-endringer, og start med `with-github-packages ./run.sh -l` på nytt. Uten `-l` brukes det publiserte imaget igjen.
 
 ## Feilsøking
 
 ### GitHub Packages svarer 401
 
-Følg [oppsettet for GitHub Packages](../../README.md#github-packages). Et token som bare er tilgjengelig i Mac-ens miljøvariabler, er ikke automatisk tilgjengelig i Docker-bygget. Ikke skriv tokenverdier i logger eller del dem i feilmeldinger.
+Følg [oppsettet for GitHub Packages](../../README.md#github-packages). Start med `with-github-packages ./run.sh`, kontroller at PAT-et har `read:packages` og SSO-autorisasjon for `navikt`, og at `~/.npmrc` bruker `${NPM_TOKEN}`. Compose sender denne variabelen til Docker-bygget som en secret. Ikke skriv tokenverdier i logger eller del dem i feilmeldinger.
 
 ### Buildx mangler eller classic builder støtter ikke secrets
 
