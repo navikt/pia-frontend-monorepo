@@ -65,17 +65,21 @@ export const FEILMELDINGER = {
     målProsent:
         "Oppgi målet som et tall mellom 0 og 100, med høyst to desimaler.",
     nåværendeDagsverk:
-        "Oppgi dagens antall tapte dagsverk som et tall på 0 eller mer, med høyst to desimaler.",
+        "Oppgi dagens antall tapte dagsverk som et tall mellom 0 og 99 999 999,99, med høyst to desimaler.",
     målDagsverk:
-        "Oppgi målet i dagsverk som et tall på 0 eller mer, med høyst to desimaler.",
+        "Oppgi målet i dagsverk som et tall mellom 0 og 99 999 999,99, med høyst to desimaler.",
     frist: `Velg en dato fra og med i dag til og med 31.12.${fristgrenser().til.getFullYear()}, eller skriv datoen som dd.mm.åååå.`,
     tomtSamarbeidsmål: "Skriv et mål for samarbeidet.",
     ulagretNyttSykefraværsmål:
         "Trykk «Lagre» under «Mål for sykefraværet» for å ta med målet, eller tøm feltene.",
     ulagretSamarbeidsmål:
         "Trykk «Lagre» under «Mål for samarbeidet» for å ta med målet, eller tøm feltet.",
+    ulagretSamarbeidsmålMedPersonopplysninger:
+        "Trykk «Lagre likevel» under «Mål for samarbeidet», skriv om målet eller tøm feltet.",
     ulagretEndringSamarbeidsmål:
         "Trykk «Lagre» i målkortet for å ta med endringen i målet, eller trykk «Avbryt».",
+    ulagretEndringSamarbeidsmålMedPersonopplysninger:
+        "Trykk «Lagre likevel» i målkortet, skriv om målet eller trykk «Avbryt».",
     ulagretEndringSykefraværsmål:
         "Trykk «Lagre» i målkortet for å ta med endringen i sykefraværsmålet, eller trykk «Avbryt».",
 };
@@ -88,15 +92,22 @@ export const enhet = (type: Sykefraværsmåltype | "") =>
 
 const GYLDIG_TALL = /^\d+([.,]\d{1,2})?$/;
 
+// Samme grenser som MålDto.kt i lydia-api.
+const MAKS_PROSENT = 100;
+const MAKS_ANTALL_TAPTE_DAGSVERK = 99_999_999.99;
+
 export function parseMålverdi(
     verdi: string,
     type: Sykefraværsmåltype | "",
 ): number | null {
-    const renset = verdi.trim();
-    if (!GYLDIG_TALL.test(renset)) return null;
-    const tall = Number(renset.replace(",", "."));
-    if (!erTapteDagsverk(type) && tall > 100) return null;
-    return tall;
+    const trimmetVerdi = verdi.trim();
+    if (!GYLDIG_TALL.test(trimmetVerdi)) return null;
+    const verdiSomTall = Number(trimmetVerdi.replace(",", "."));
+    const høyesteVerdi = erTapteDagsverk(type)
+        ? MAKS_ANTALL_TAPTE_DAGSVERK
+        : MAKS_PROSENT;
+    if (verdiSomTall > høyesteVerdi) return null;
+    return verdiSomTall;
 }
 
 const tallformat = new Intl.NumberFormat("nb-NO", {
@@ -208,6 +219,18 @@ export const tilSykefraværsmålIListe = (
     mål: Sykefraværsmål,
 ): SykefraværsmålIListe => ({ id: lagLokalId(), mål });
 
+// Backend sorterer målene på id, og nye mål får høyest id. Svaret kommer
+// derfor i samme rekkefølge som listen vi sendte, og de lokale nøklene
+// (som feltid-ene og fokus bygger på) kan beholdes.
+export const oppdaterSykefraværsmålIListe = (
+    sendt: SykefraværsmålIListe[],
+    lagret: Sykefraværsmål[],
+): SykefraværsmålIListe[] =>
+    lagret.length === sendt.length &&
+    lagret.every((mål, i) => mål.type === sendt[i].mål.type)
+        ? lagret.map((mål, i) => ({ id: sendt[i].id, mål }))
+        : lagret.map(tilSykefraværsmålIListe);
+
 export const tomtUtkast = (): Sykefraværsmålutkast => ({
     id: lagLokalId(),
     type: "",
@@ -241,10 +264,22 @@ export type Sjekkutfall =
     | { status: "funn"; resultat: PersonopplysningssjekkResultat }
     | { status: "feilet" };
 
-export const kiAdvarsel = (sjekk?: Sjekkutfall) =>
+export type Sjekk = Sjekkutfall | { status: "sjekker" };
+
+export const kiAdvarsel = (sjekk?: Sjekk) =>
     sjekk?.status === "funn"
         ? { lagretMedKiAdvarsel: true, funn: sjekk.resultat }
         : { lagretMedKiAdvarsel: false, funn: undefined };
+
+export const ulagretSamarbeidsmålfeil = (sjekk?: Sjekk) =>
+    sjekk?.status === "funn"
+        ? FEILMELDINGER.ulagretSamarbeidsmålMedPersonopplysninger
+        : FEILMELDINGER.ulagretSamarbeidsmål;
+
+export const ulagretSamarbeidskortfeil = (sjekk?: Sjekk) =>
+    sjekk?.status === "funn"
+        ? FEILMELDINGER.ulagretEndringSamarbeidsmålMedPersonopplysninger
+        : FEILMELDINGER.ulagretEndringSamarbeidsmål;
 
 export const tilSamarbeidsmål = ({
     id,
@@ -255,6 +290,17 @@ export const tilSamarbeidsmål = ({
         ? { mål, lagretMedKiAdvarsel }
         : { id, mål, lagretMedKiAdvarsel };
 
+// Samme rekkefølge som i oppdaterSykefraværsmålIListe. Nøkkel og funn fra
+// sjekken beholdes, mens id og tekst kommer fra backend.
+export const oppdaterSamarbeidsmålutkast = (
+    sendt: Samarbeidsmålutkast[],
+    lagret: Samarbeidsmål[],
+): Samarbeidsmålutkast[] =>
+    lagret.length === sendt.length &&
+    lagret.every((mål, i) => sendt[i].id == null || sendt[i].id === mål.id)
+        ? lagret.map((mål, i) => ({ ...sendt[i], ...mål }))
+        : lagret.map(tilSamarbeidsmålutkast);
+
 const FELT_I_ID: Record<Skjemafelt, string> = {
     type: "type",
     nåværende: "naavaerende",
@@ -264,6 +310,22 @@ const FELT_I_ID: Record<Skjemafelt, string> = {
 
 export const skjemaId = (prefiks: string, felt: Skjemafelt) =>
     `${prefiks}-${FELT_I_ID[felt]}`;
+
+export const nyttSykefraværsmålPrefiks = (idPrefiks: string) =>
+    `${idPrefiks}-nytt-sykefravaersmal`;
+
+export const sykefraværskortPrefiks = (idPrefiks: string, id: string) =>
+    `${idPrefiks}-${id}`;
+
+export const nyttSamarbeidsmålFeltId = (idPrefiks: string) =>
+    `${idPrefiks}-nytt-samarbeidsmal`;
+
+export const samarbeidsmålFeltId = (idPrefiks: string, nøkkel: string) =>
+    `${idPrefiks}-samarbeidsmal-${nøkkel}`;
+
+export const lagreLikevelId = (feltId: string) => `${feltId}-lagre-likevel`;
+
+export const redigerKnappId = (prefiks: string) => `${prefiks}-rediger`;
 
 export const FELTREKKEFØLGE: Skjemafelt[] = [
     "type",
@@ -276,6 +338,9 @@ export interface Feillenke {
     href: string;
     melding: string;
 }
+
+export const tilFeillenke = (feltId: string, melding?: string): Feillenke[] =>
+    melding ? [{ href: `#${feltId}`, melding }] : [];
 
 export const tilFeillenker = (
     feil: Valideringsfeil,
