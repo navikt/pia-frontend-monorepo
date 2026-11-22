@@ -1,6 +1,6 @@
 import React from "react";
 import "../styles/globals.scss";
-import type { AppProps } from "next/app";
+import App, { type AppProps } from "next/app";
 import { OrgnrProvider } from "../utils/OrgnrContext";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
@@ -10,3 +10,6 @@ export default function MyApp({ Component, pageProps }: AppProps) {
     </OrgnrProvider>
   );
 }
+
+// Også 404 og 500 må hente dekoratøren ved runtime, ikke fryse dev-miljøet i bygget.
+MyApp.getInitialProps = App.getInitialProps;
