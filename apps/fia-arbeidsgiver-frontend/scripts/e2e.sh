@@ -42,11 +42,11 @@ for arg in "$@"; do
   esac
 done
 
-# GitHub Packages-token for @navikt-pakker. docker compose substituerer
-# NODE_AUTH_TOKEN fra miljøet inn i compose-fila, og container-scriptet skriver
-# den til .npmrc inne i containeren.
+# Foretrekk lokalt NPM_TOKEN, men behold NODE_AUTH_TOKEN for CI.
+# Docker Compose sender NODE_AUTH_TOKEN videre til pakkeinstallasjonen.
+export NODE_AUTH_TOKEN="${NPM_TOKEN:-${NODE_AUTH_TOKEN:-}}"
 if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
-  echo "ADVARSEL: NODE_AUTH_TOKEN er ikke satt. Installasjon av @navikt-pakker kan feile." >&2
+  echo "ADVARSEL: Verken NPM_TOKEN eller NODE_AUTH_TOKEN er satt. Installasjon av @navikt-pakker kan feile." >&2
 fi
 
 # --all genererer baseline for begge arkitekturer og innebærer --update.
