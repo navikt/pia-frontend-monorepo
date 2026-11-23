@@ -43,6 +43,8 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
+# 10080 minutter = 7 dager. Hold ventetid og pakkeunntak i samsvar med npm-cooldown i .github/dependabot.yml.
+# Versjonsspesifikke unntak nedenfor gjelder bare pnpm.
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@navikt/*'
