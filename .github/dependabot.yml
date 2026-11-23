@@ -1,0 +1,53 @@
+version: 2
+
+registries:
+  navikt-github-packages:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    scope: "@navikt"
+    token: ${{ secrets.READER_TOKEN }}
+
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    registries:
+      - navikt-github-packages
+    schedule:
+      interval: cron
+      cronjob: "0 6 * * 2,5"
+      timezone: Europe/Oslo
+    # Hold ventetid og pakkeunntak i samsvar med minimumReleaseAge i pnpm-workspace.yaml.
+    # Versjonsspesifikke pnpm-unntak kan ikke uttrykkes i Dependabot.
+    cooldown:
+      default-days: 7
+      exclude:
+        - "@navikt/*"
+        - baseline-browser-mapping
+        - caniuse-lite
+        - "@grafana/faro-web-sdk"
+        - "@grafana/faro-core"
+        - sharp
+    open-pull-requests-limit: 5
+    groups:
+      nav:
+        patterns:
+          - "@navikt/*"
+          - "@nais/*"
+      development:
+        dependency-type: development
+      production:
+        dependency-type: production
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: cron
+      cronjob: "0 6 * * 2,5"
+      timezone: Europe/Oslo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
