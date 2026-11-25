@@ -15,7 +15,7 @@
     "test:lydia": "pnpm --filter pia-lydia-client exec jest --runInBand && pnpm --filter pia-lydia-server exec jest --runInBand",
     "build:lydia": "pnpm --filter pia-lydia-client build && pnpm --filter pia-lydia-server build",
     "lint:min-ia": "pnpm --filter min-ia lint",
-    "test:min-ia": "pnpm --filter min-ia exec jest --runInBand",
+    "test:min-ia": "node --test scripts/build-min-ia.test.mjs && pnpm --filter min-ia exec jest --runInBand",
     "build:min-ia": "node scripts/build-min-ia.mjs"
   }
 }
