@@ -27,8 +27,12 @@ if (process.argv[1] && process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   try {
+    // Ved første push til en ny branch: ta bare med endringene som er gjort på branchen.
+    const from = base === "0".repeat(40)
+      ? execFileSync("git", ["merge-base", "origin/main", head], { encoding: "utf8" }).trim()
+      : base;
     // En flytting mellom apper må telle som sletting i den gamle og tillegg i den nye.
-    const diff = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", base, head], { encoding: "utf8" });
+    const diff = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", from, head], { encoding: "utf8" });
     console.log(JSON.stringify(affected(diff.split("\0").filter(Boolean))));
   } catch {
     // Manglende base skal aldri føre til at en test hoppes over.
