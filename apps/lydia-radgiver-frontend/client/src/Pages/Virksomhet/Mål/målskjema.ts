@@ -11,7 +11,7 @@ import {
 export { SYKEFRAVÆRSMÅLTYPER };
 export type { Samarbeidsmål, Mål, Sykefraværsmål, Sykefraværsmåltype };
 
-export const MAKS_ANTALL_TEGN_I_MÅL = 250;
+export const MAKS_ANTALL_TEGN_I_MÅL = 140;
 
 export const SYKEFRAVÆRSMÅLTYPE_NAVN: Record<Sykefraværsmåltype, string> = {
     LANGTIDSFRAVÆR: "Langtidsfravær",
