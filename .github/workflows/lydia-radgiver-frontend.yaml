@@ -2,6 +2,10 @@ name: lydia-radgiver-frontend
 on:
   pull_request:
   push:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: Europe/Oslo
 
 permissions: {}
 
@@ -134,7 +138,7 @@ jobs:
   deploy:
     name: Deploy lydia-radgiver-frontend to ${{ matrix.cluster }}-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -160,7 +164,7 @@ jobs:
   deploy-prod:
     name: Deploy lydia-radgiver-frontend to ${{ matrix.cluster }}-gcp
     needs: [image, trivy-scan, deploy]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PROD_DEPLOY_LYDIA_RADGIVER_FRONTEND == 'true'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_PROD_DEPLOY_LYDIA_RADGIVER_FRONTEND == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: prod-gcp
