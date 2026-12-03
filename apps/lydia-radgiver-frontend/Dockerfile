@@ -1,4 +1,4 @@
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26-slim@sha256:d49a532b570885b25daad8313e773f44bac5511a2ee12db6bccc5016450d96be AS runner
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26-slim@sha256:b1995edd88ac146901a9f1cfe9f8b345df3b9e18ed5e5ede2b42692f9e463538 AS runner
 WORKDIR /app/apps/lydia-radgiver-frontend/server
 COPY --chown=node:node node_modules /app/node_modules
 COPY --chown=node:node server/build ./build
