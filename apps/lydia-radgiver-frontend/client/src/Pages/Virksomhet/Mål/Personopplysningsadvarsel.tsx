@@ -40,9 +40,9 @@ export function Sjekkfeil() {
 
 export function beskrivFunn(resultat?: PersonopplysningssjekkResultat): string {
     if (!resultat) return GENERISK_FUNN;
-    const { inneholderTall, inneholderEpost, kiFlagget } = resultat;
+    const { inneholderTall, inneholderEpost, kiStatus } = resultat;
     const beskrivelser: string[] = [];
-    if (kiFlagget) {
+    if (kiStatus === "FLAGGET" || kiStatus === "STOPPET_AV_INNHOLDSFILTER") {
         beskrivelser.push(
             "Teksten kan gjøre en person gjenkjennelig eller inneholde sensitive opplysninger.",
         );

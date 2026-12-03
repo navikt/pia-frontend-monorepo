@@ -266,6 +266,7 @@ export type Sjekkutfall =
 
 export type Sjekk = Sjekkutfall | { status: "sjekker" };
 
+//TODO: sjekk logikk her.
 export const kiAdvarsel = (sjekk?: Sjekk) =>
     sjekk?.status === "funn"
         ? { lagretMedKiAdvarsel: true, funn: sjekk.resultat }

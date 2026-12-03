@@ -61,7 +61,7 @@ const ingenFunn: personopplysningssjekk.PersonopplysningssjekkResultat = {
     kanInneholdePersonopplysninger: false,
     inneholderTall: false,
     inneholderEpost: false,
-    kiFlagget: false,
+    kiStatus: "IKKE_FLAGGET",
 };
 
 let lagret: Mål;
@@ -373,7 +373,7 @@ describe("MålFane", () => {
         sjekk.mockResolvedValue({
             ...ingenFunn,
             kanInneholdePersonopplysninger: true,
-            kiFlagget: true,
+            kiStatus: "FLAGGET",
         });
         const dialog = await åpneSamarbeidsdialog();
 

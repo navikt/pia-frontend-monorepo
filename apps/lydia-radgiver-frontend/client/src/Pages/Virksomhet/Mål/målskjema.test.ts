@@ -127,7 +127,7 @@ describe("tilSamarbeidsmål", () => {
                     kanInneholdePersonopplysninger: true,
                     inneholderTall: true,
                     inneholderEpost: false,
-                    kiFlagget: false,
+                    kiStatus: "IKKE_FLAGGET",
                 },
             }),
         ).toEqual({ id: 7, mål: "Bedre dialog", lagretMedKiAdvarsel: true });
