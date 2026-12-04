@@ -96,10 +96,7 @@ function StatusTag({ status }: { status: "Åpen" | "Fullført" }) {
     return <Tag data-color={"success"} {...fellesProps} />;
 }
 
-const lokalDatoEllerStrek = (dato: Date | null) => {
+const lokalDatoEllerStrek = (dato: Date | null | undefined) => {
     return dato ? lokalDato(dato) : "–";
 };
 
-const hentKlokkeslett = (dato: Date | null) => {
-    return dato ? lokalDatoMedKlokkeslett(dato) : "–"
-}
