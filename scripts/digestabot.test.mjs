@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { apps, deploymentTargets, Digestabot, validateDockerfile, validatePR } from "./digestabot.mjs";
+import { apps, Digestabot, githubAPI, validateDockerfile, validatePR } from "./digestabot.mjs";
 
 const root = "/repos/navikt/pia-frontend-monorepo";
 const base = "a".repeat(40);
@@ -15,11 +15,13 @@ const pr = {
   base: { ref: "main", sha: base, repo: { full_name: "navikt/pia-frontend-monorepo" } }, changed_files: 1,
 };
 
-function fixture() {
+function fixture(selected = [apps[0]]) {
   const calls = [];
-  const currentPR = structuredClone(pr);
-  const files = [{ filename: `apps/${apps[0]}/Dockerfile`, status: "modified", additions: 1, deletions: 1 }];
-  const tree = { truncated: false, tree: [{ path: files[0].filename, mode: "100644", type: "blob" }] };
+  const currentPR = { ...structuredClone(pr), changed_files: selected.length };
+  const files = selected.map((app) => ({
+    filename: `apps/${app}/Dockerfile`, status: "modified", additions: 1, deletions: 1,
+  }));
+  const tree = { truncated: false, tree: files.map((file) => ({ path: file.filename, mode: "100644", type: "blob" })) };
   const commit = { parents: [{ sha: base }, { sha: head }] };
   const ancestry = { status: "ahead", merge_base_commit: { sha: merge } };
   const diff = { merge_base_commit: { sha: base }, files };
@@ -33,11 +35,15 @@ function fixture() {
         merged_by: { login: "github-actions[bot]" } });
       return { merged: true, sha: merge };
     }
+    if (method === "POST") {
+      assert(apps.some((app) => path === `${root}/actions/workflows/${app}.yaml/dispatches`));
+      assert.deepEqual(body, { ref: "main" });
+      return;
+    }
     if (path === `${root}/pulls/30`) return structuredClone(currentPR);
     if (path.startsWith(`${root}/pulls?`)) return [currentPR];
-    if (path === `${root}/commits/main`) return { sha: latest };
     if (path === `${root}/commits/${merge}`) return commit;
-    if (path === `${root}/compare/${merge}...${latest}`) return ancestry;
+    if (path === `${root}/compare/${merge}...main`) return ancestry;
     if (path.startsWith(`${root}/compare/`)) return diff;
     if (path.includes("/git/trees/")) return tree;
     if (path.includes("/contents/")) {
@@ -164,59 +170,82 @@ test("GitHub refusal or an API error is visible and never reported as a successf
   }
 });
 
-test("recovery derives apps from the actual merge diff and builds current main without merging", async () => {
+test("dispatch derives the app from the actual merge diff and requests its main workflow without merging", async () => {
   const f = fixture();
   await f.client.merge(30, head, [apps[0]]);
   f.calls.length = 0;
-  const result = await f.client.deployment("30", ["true", "true", "true"]);
-  assert.equal(result.head, latest);
+  const result = await f.client.dispatch("30");
   assert.equal(result.merge_sha, merge);
   assert.deepEqual(result.apps, [apps[0]]);
-  assert.equal(result.dev_targets.length, 1);
-  assert.equal(result.prod_targets.length, 1);
+  assert.deepEqual(result.workflows, [`${apps[0]}.yaml`]);
   assert(f.calls.some((call) => call.path === `${root}/compare/${base}...${merge}`));
-  assert.equal(f.calls.some((call) => call.method !== "GET"), false);
+  assert.deepEqual(f.calls.filter((call) => call.method !== "GET"), [
+    { method: "POST", path: `${root}/actions/workflows/${apps[0]}.yaml/dispatches`, body: { ref: "main" } },
+  ]);
 });
 
-test("recovery rejects unmerged PRs, squash merges, wrong parents and merges outside main", async () => {
+test("dispatch requests exactly the affected workflows when all apps change", async () => {
+  const f = fixture(apps);
+  await f.client.merge(30, head, apps);
+  f.calls.length = 0;
+  const result = await f.client.dispatch(30);
+  assert.deepEqual(result.workflows, apps.map((app) => `${app}.yaml`));
+  assert.deepEqual(f.calls.filter((call) => call.method === "POST").map((call) => call.path),
+    apps.map((app) => `${root}/actions/workflows/${app}.yaml/dispatches`));
+});
+
+test("dispatch rejects unmerged PRs, squash merges, wrong parents and merges outside main", async () => {
   const f = fixture();
-  await assert.rejects(f.client.deployment(30), /not merged by the bot/);
+  await assert.rejects(f.client.dispatch(30), /not merged by the bot/);
   await f.client.merge(30, head, [apps[0]]);
   f.commit.parents = [{ sha: base }];
-  await assert.rejects(f.client.deployment(30), /merge commit/);
+  await assert.rejects(f.client.dispatch(30), /merge commit/);
   f.commit.parents = [{ sha: base }, { sha: latest }];
-  await assert.rejects(f.client.deployment(30), /merge commit/);
+  await assert.rejects(f.client.dispatch(30), /merge commit/);
   f.commit.parents = [{ sha: base }, { sha: head }];
   f.ancestry.status = "diverged";
-  await assert.rejects(f.client.deployment(30), /ancestor/);
+  await assert.rejects(f.client.dispatch(30), /ancestor/);
   f.ancestry.status = "ahead";
   f.ancestry.merge_base_commit.sha = base;
-  await assert.rejects(f.client.deployment(30), /ancestor/);
+  await assert.rejects(f.client.dispatch(30), /ancestor/);
+  assert.equal(f.calls.some((call) => call.method === "POST"), false);
 });
 
-test("recovery rejects unsafe merge resolution changes even when the original PR was digest-only", async () => {
+test("dispatch rejects unsafe merge resolution changes even when the original PR was digest-only", async () => {
   const f = fixture();
   await f.client.merge(30, head, [apps[0]]);
   f.contents.after += "RUN unsafe\n";
-  await assert.rejects(f.client.deployment(30), /other than/);
+  await assert.rejects(f.client.dispatch(30), /other than/);
   f.contents.after = after;
   f.diff.merge_base_commit.sha = latest;
-  await assert.rejects(f.client.deployment(30), /merge base/);
+  await assert.rejects(f.client.dispatch(30), /merge base/);
+  assert.equal(f.calls.some((call) => call.method === "POST"), false);
 });
 
-test("Min IA keeps its mock deployment and each app obeys its own prod flag", () => {
-  const targets = deploymentTargets(apps, ["true", "false", "true"]);
-  assert.equal(targets.dev.length, 4);
-  assert(targets.dev.some((target) => target.application === "min-ia-mock" &&
-    target.resource === "apps/min-ia/.nais/ekstern-dev.yaml"));
-  assert.deepEqual(targets.prod.map((target) => target.app), [apps[0], apps[2]]);
-  assert(targets.prod.every((target) => target.cluster === "prod-gcp"));
-  assert.deepEqual(deploymentTargets([apps[2]], []).prod, []);
+test("a failed workflow request fails dispatch even when an earlier app was requested", async () => {
+  const f = fixture(apps);
+  await f.client.merge(30, head, apps);
+  f.calls.length = 0;
+  const failed = `${root}/actions/workflows/${apps[1]}.yaml/dispatches`;
+  f.client.api = (method, path, body) => {
+    if (method === "POST" && path === failed) {
+      f.calls.push({ method, path, body });
+      throw new Error("Dispatch denied");
+    }
+    return f.api(method, path, body);
+  };
+  await assert.rejects(f.client.dispatch(30), /Dispatch denied/);
+  assert.deepEqual(f.calls.filter((call) => call.method === "POST").map((call) => call.path), [
+    `${root}/actions/workflows/${apps[0]}.yaml/dispatches`, failed,
+  ]);
 });
 
-test("deployment rejects stale main and mismatching checkout, including retries with old outputs", async () => {
-  const f = fixture();
-  await assert.rejects(f.client.guard(merge, merge), /Main advanced/);
-  await assert.rejects(f.client.guard(latest, merge), /checkout mismatch/);
-  await f.client.guard(latest, latest);
+test("the API adapter accepts an empty dispatch response and surfaces HTTP errors", async (t) => {
+  let status = 204;
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status }));
+  const api = githubAPI("test-token");
+  const path = `${root}/actions/workflows/${apps[0]}.yaml/dispatches`;
+  await api("POST", path, { ref: "main" });
+  status = 403;
+  await assert.rejects(api("POST", path, { ref: "main" }), /GitHub API POST .*dispatches failed \(403\)/);
 });

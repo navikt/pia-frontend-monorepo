@@ -94,19 +94,28 @@ jobs:
           EXPECTED_HEAD: ${{ needs.validate.outputs.head }}
           EXPECTED_APPS: ${{ needs.validate.outputs.apps }}
 
-  deploy:
+  dispatch:
+    name: Request app workflows
     needs: merge
     if: >-
       github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main' &&
       needs.merge.outputs.merged == 'true' && needs.merge.outputs.merge_sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
-      actions: read
-      id-token: write
-      security-events: write
-    uses: ./.github/workflows/digestabot-deploy.yml
-    with:
-      pr_number: ${{ needs.merge.outputs.pr_number }}
-    secrets:
-      READER_TOKEN: ${{ secrets.READER_TOKEN }}
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - name: Request workflows for the merged apps on main
+        run: node scripts/digestabot.mjs dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.merge.outputs.pr_number }}
