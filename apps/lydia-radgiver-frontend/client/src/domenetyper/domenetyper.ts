@@ -232,19 +232,19 @@ export const sfAktivitetsStatusEnum = z.enum(["Åpen", "Fullført"]);
 
 export const salesforceAktivitetSchema = z.object({
     id: z.string(),
-    sistEndretISalesforce: datoSchema,
-    type: sfAktivitetsTypeEnum,
-    saksnummer: z.string(),
-    samarbeidsId: z.int().nullable(),
-    planId: z.string().nullable(),
-    tema: z.string().nullable(),
-    undertema: z.string().array(),
-    planlagt: datoSchema.nullable(),
-    fullført: datoSchema.nullable(),
-    møteStart: datoSchema.nullable(),
-    møteSlutt: datoSchema.nullable(),
-    status: sfAktivitetsStatusEnum.nullable(),
-    emne: z.string().nullable(),
+    sistEndretISalesforce: datoSchema.nullish(),
+    type: sfAktivitetsTypeEnum.nullish(),
+    saksnummer: z.string().nullish(),
+    samarbeidsId: z.int().nullish(),
+    planId: z.string().nullish(),
+    tema: z.string().nullish(),
+    undertema: z.string().array().nullish(),
+    planlagt: datoSchema.nullish(),
+    fullført: datoSchema.nullish(),
+    møteStart: datoSchema.nullish(),
+    møteSlutt: datoSchema.nullish(),
+    status: sfAktivitetsStatusEnum.nullish(),
+    emne: z.string().nullish(),
 });
 
 export type SalesforceAktivitet = z.infer<typeof salesforceAktivitetSchema>;
