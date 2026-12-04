@@ -1,0 +1,336 @@
+name: Deploy Digestabot images
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        required: true
+        type: string
+    secrets:
+      READER_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Merged Digestabot PR to rebuild and deploy from current main
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  prepare:
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.pr.outputs.head }}
+      apps: ${{ steps.pr.outputs.apps }}
+      matrix: ${{ steps.pr.outputs.matrix }}
+      fia: ${{ steps.pr.outputs.fia }}
+      lydia: ${{ steps.pr.outputs.lydia }}
+      min_ia: ${{ steps.pr.outputs.min_ia }}
+      dev_targets: ${{ steps.pr.outputs.dev_targets }}
+      prod_targets: ${{ steps.pr.outputs.prod_targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - name: Validate merged PR and select current main
+        id: pr
+        run: node scripts/digestabot.mjs deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          ENABLE_PROD_DEPLOY_FIA_ARBEIDSGIVER_FRONTEND: ${{ vars.ENABLE_PROD_DEPLOY_FIA_ARBEIDSGIVER_FRONTEND }}
+          ENABLE_PROD_DEPLOY_LYDIA_RADGIVER_FRONTEND: ${{ vars.ENABLE_PROD_DEPLOY_LYDIA_RADGIVER_FRONTEND }}
+          ENABLE_PROD_DEPLOY_MIN_IA: ${{ vars.ENABLE_PROD_DEPLOY_MIN_IA }}
+
+  build:
+    needs: prepare
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.archive.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - name: Verify build revision
+        env:
+          EXPECTED_HEAD: ${{ needs.prepare.outputs.head }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - name: Install selected app dependencies
+        env:
+          FIA: ${{ needs.prepare.outputs.fia }}
+          LYDIA: ${{ needs.prepare.outputs.lydia }}
+          MIN_IA: ${{ needs.prepare.outputs.min_ia }}
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+        run: |
+          filters=()
+          if [ "$FIA" = "true" ]; then filters+=(--filter fia-arbeidsgiver-frontend...); fi
+          if [ "$LYDIA" = "true" ]; then
+            filters+=(--filter pia-lydia-client... --filter pia-lydia-server...)
+          fi
+          if [ "$MIN_IA" = "true" ]; then filters+=(--filter min-ia...); fi
+          pnpm install --frozen-lockfile "${filters[@]}"
+      - name: Build Fia
+        if: needs.prepare.outputs.fia == 'true'
+        run: pnpm build:fia
+      - name: Build Lydia
+        if: needs.prepare.outputs.lydia == 'true'
+        run: pnpm build:lydia
+      - name: Prepare Lydia production dependencies
+        if: needs.prepare.outputs.lydia == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+        run: |
+          pnpm --filter pia-lydia-server deploy --prod --frozen-lockfile --config.inject-workspace-packages=true "$RUNNER_TEMP/lydia-server"
+          test ! -e apps/lydia-radgiver-frontend/node_modules
+          cp -a "$RUNNER_TEMP/lydia-server/node_modules" apps/lydia-radgiver-frontend/node_modules
+      - name: Build Min IA
+        if: needs.prepare.outputs.min_ia == 'true'
+        run: pnpm build:min-ia
+        env:
+          DECORATOR_ENV: dev
+          DECORATOR_BREADCRUMB_THIS_PAGE_URL: https://forebygge-fravar.intern.dev.nav.no/forebygge-fravar
+      - name: Archive selected app runtimes
+        id: archive
+        env:
+          FIA: ${{ needs.prepare.outputs.fia }}
+          LYDIA: ${{ needs.prepare.outputs.lydia }}
+          MIN_IA: ${{ needs.prepare.outputs.min_ia }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head }}
+        run: |
+          runtime_paths=()
+          if [ "$FIA" = "true" ]; then runtime_paths+=(apps/fia-arbeidsgiver-frontend/.next); fi
+          if [ "$LYDIA" = "true" ]; then
+            runtime_paths+=(
+              apps/lydia-radgiver-frontend/node_modules
+              apps/lydia-radgiver-frontend/server/build
+              apps/lydia-radgiver-frontend/server/package.json
+              apps/lydia-radgiver-frontend/client/dist
+            )
+          fi
+          if [ "$MIN_IA" = "true" ]; then runtime_paths+=(apps/min-ia/.next); fi
+          tar -czf "$RUNNER_TEMP/digestabot-runtime.tar.gz" \
+            --exclude='*/.next/cache' \
+            --exclude='*/.env*' \
+            --exclude='*/.npmrc' \
+            -C "$GITHUB_WORKSPACE" "${runtime_paths[@]}"
+          artifact="dgb-main-${HEAD_SHA}-${GITHUB_RUN_ATTEMPT}"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+      - name: Upload selected app runtimes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.archive.outputs.artifact }}
+          path: ${{ runner.temp }}/digestabot-runtime.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  image:
+    needs: [prepare, build]
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fia: ${{ steps.fia.outputs.image }}
+      lydia: ${{ steps.lydia.outputs.image }}
+      min_ia: ${{ steps.min_ia.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - name: Restore main build output
+        run: tar -xzf "$RUNNER_TEMP/digestabot-runtime.tar.gz"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build and push Fia image
+        if: needs.prepare.outputs.fia == 'true'
+        id: fia
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        with:
+          team: pia
+          docker_context: apps/fia-arbeidsgiver-frontend
+          image_suffix: fia-arbeidsgiver-frontend
+          tag: ${{ needs.prepare.outputs.head }}
+      - name: Build and push Lydia image
+        if: needs.prepare.outputs.lydia == 'true'
+        id: lydia
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        with:
+          team: pia
+          docker_context: apps/lydia-radgiver-frontend
+          image_suffix: lydia-radgiver-frontend
+          tag: ${{ needs.prepare.outputs.head }}
+      - name: Build and push Min IA image
+        if: needs.prepare.outputs.min_ia == 'true'
+        id: min_ia
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        with:
+          team: pia
+          docker_context: apps/min-ia
+          image_suffix: min-ia
+          tag: ${{ needs.prepare.outputs.head }}
+
+  scan:
+    name: Scan ${{ matrix.app }}
+    needs: [prepare, image]
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f # v0
+        with:
+          team: pia
+      - name: Scan app image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ needs.image.outputs[matrix.image_key] }}
+          ignore-unfixed: false
+          vuln-type: os,library
+          limit-severities-for-sarif: true
+          severity: MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-results.sarif
+      - name: Upload scan results for the actual build revision
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        with:
+          sarif_file: trivy-results.sarif
+          ref: refs/heads/main
+          sha: ${{ needs.prepare.outputs.head }}
+          # Match the existing non-matrix app analyses, including during recovery.
+          matrix: 'null'
+          category: .github/workflows/${{ matrix.app }}.yaml:trivy-scan
+      - name: Upload app scan report
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digestabot-scan-${{ matrix.app }}-${{ github.run_attempt }}
+          path: trivy-results.sarif
+          retention-days: 7
+
+  deploy-dev:
+    name: Deploy ${{ matrix.application }} to dev
+    needs: [prepare, image, scan]
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.dev_targets) }}
+    concurrency:
+      group: deploy-${{ matrix.application }}-${{ matrix.cluster }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .digestabot-control
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - name: Reject stale deployment
+        run: node .digestabot-control/scripts/digestabot.mjs guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ needs.prepare.outputs.head }}
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: ${{ matrix.resource }}
+          VARS: ${{ matrix.vars }}
+          VAR: image=${{ needs.image.outputs[matrix.image_key] }}
+
+  deploy-prod:
+    name: Deploy ${{ matrix.application }} to prod
+    needs: [prepare, image, deploy-dev]
+    if: >-
+      github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main' &&
+      needs.prepare.outputs.prod_targets != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: prod-gcp
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.prod_targets) }}
+    concurrency:
+      group: deploy-${{ matrix.application }}-${{ matrix.cluster }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .digestabot-control
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - name: Reject stale deployment
+        run: node .digestabot-control/scripts/digestabot.mjs guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ needs.prepare.outputs.head }}
+      - name: Deploy application
+        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          RESOURCE: ${{ matrix.resource }}
+          VARS: ${{ matrix.vars }}
+          VAR: image=${{ needs.image.outputs[matrix.image_key] }}

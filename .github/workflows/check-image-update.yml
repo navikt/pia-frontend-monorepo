@@ -14,18 +14,99 @@ concurrency:
 
 jobs:
   digest-update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
       id-token: write
+    outputs:
+      pr_number: ${{ steps.digestabot.outputs.pull_request_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: navikt/digestabot@3302a753e533ceb9ec216de7f78345436cd636e3 # v1.2
+        id: digestabot
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           team: pia
           working-dir: apps
+
+  validate:
+    needs: digest-update
+    if: github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr_number: ${{ steps.pr.outputs.pr_number }}
+      head: ${{ steps.pr.outputs.head }}
+      apps: ${{ steps.pr.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - run: node --test scripts/digestabot.test.mjs
+      - name: Validate bot identity and digest-only diff
+        id: pr
+        run: node scripts/digestabot.mjs validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.digest-update.outputs.pr_number }}
+
+  merge:
+    needs: validate
+    if: >-
+      github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main' &&
+      needs.validate.result == 'success' &&
+      needs.validate.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      pr_number: ${{ steps.merge.outputs.pr_number }}
+      merged: ${{ steps.merge.outputs.merged }}
+      merge_sha: ${{ steps.merge.outputs.merge_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+      - name: Revalidate and merge the validated head
+        id: merge
+        run: node scripts/digestabot.mjs merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.validate.outputs.pr_number }}
+          EXPECTED_HEAD: ${{ needs.validate.outputs.head }}
+          EXPECTED_APPS: ${{ needs.validate.outputs.apps }}
+
+  deploy:
+    needs: merge
+    if: >-
+      github.repository == 'navikt/pia-frontend-monorepo' && github.ref == 'refs/heads/main' &&
+      needs.merge.outputs.merged == 'true' && needs.merge.outputs.merge_sha != ''
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      id-token: write
+      security-events: write
+    uses: ./.github/workflows/digestabot-deploy.yml
+    with:
+      pr_number: ${{ needs.merge.outputs.pr_number }}
+    secrets:
+      READER_TOKEN: ${{ secrets.READER_TOKEN }}
