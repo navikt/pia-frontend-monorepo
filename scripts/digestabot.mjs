@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -8,7 +7,6 @@ const root = `/repos/${repository}`;
 const sha = /^[a-f0-9]{40}$/;
 const bot = "github-actions[bot]";
 export const apps = ["fia-arbeidsgiver-frontend", "lydia-radgiver-frontend", "min-ia"];
-const keys = ["fia", "lydia", "min_ia"];
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -36,30 +34,6 @@ export function validateDockerfile(before, after) {
     "Expected a changed Chainguard FROM digest");
   check(before.replace(from, "FROM $1@sha256:DIGEST$3") === after.replace(from, "FROM $1@sha256:DIGEST$3"),
     "Changes other than the FROM digest");
-}
-
-export function deploymentTargets(selected, flags) {
-  const dev = [];
-  const prod = [];
-  for (const app of selected) {
-    const index = apps.indexOf(app);
-    check(index !== -1, "Unknown app");
-    const target = { app, application: app, image_key: keys[index] };
-    if (app === "min-ia") {
-      dev.push({ ...target, cluster: "dev-gcp", resource: "apps/min-ia/.nais/dev.yaml", vars: "" },
-        { ...target, application: "min-ia-mock", cluster: "dev-gcp", resource: "apps/min-ia/.nais/ekstern-dev.yaml", vars: "" });
-      if (flags[index] === "true") {
-        prod.push({ ...target, cluster: "prod-gcp", resource: "apps/min-ia/.nais/prod.yaml", vars: "" });
-      }
-    } else {
-      const resource = `apps/${app}/.nais/nais.yaml`;
-      dev.push({ ...target, resource, cluster: "dev-gcp", vars: `apps/${app}/.nais/dev.yaml` });
-      if (flags[index] === "true") {
-        prod.push({ ...target, resource, cluster: "prod-gcp", vars: `apps/${app}/.nais/prod.yaml` });
-      }
-    }
-  }
-  return { dev, prod };
 }
 
 export class Digestabot {
@@ -137,7 +111,7 @@ export class Digestabot {
     return { pr_number: pr.number, merge_sha: result.sha, merged: "true" };
   }
 
-  async deployment(number, flags = []) {
+  async dispatch(number) {
     const pr = await this.pull(number);
     validatePR(pr, true);
     check(sha.test(pr.merge_commit_sha), "Missing merge revision");
@@ -145,24 +119,15 @@ export class Digestabot {
     check(merge.parents?.length === 2 && merge.parents[1].sha === pr.head.sha &&
       sha.test(merge.parents[0].sha), "Expected a merge commit containing the PR head");
     const selected = await this.inspectDiff(merge.parents[0].sha, pr.merge_commit_sha, pr.changed_files, true);
-    const current = await this.api("GET", `${root}/commits/main`);
-    check(sha.test(current.sha), "Invalid main revision");
-    const compare = await this.api("GET", `${root}/compare/${pr.merge_commit_sha}...${current.sha}`);
+    const compare = await this.api("GET", `${root}/compare/${pr.merge_commit_sha}...main`);
     check(["identical", "ahead"].includes(compare.status) && compare.merge_base_commit?.sha === pr.merge_commit_sha,
       "Merge is not an ancestor of current main");
-    const targets = deploymentTargets(selected, flags);
-    return {
-      pr_number: pr.number, merge_sha: pr.merge_commit_sha, head: current.sha, apps: selected,
-      fia: String(selected.includes(apps[0])), lydia: String(selected.includes(apps[1])),
-      min_ia: String(selected.includes(apps[2])), dev_targets: targets.dev, prod_targets: targets.prod,
-    };
-  }
-
-  async guard(expectedHead, checkout) {
-    check(sha.test(expectedHead), "Invalid deploy revision");
-    check(checkout === expectedHead, "Deploy checkout mismatch");
-    const current = await this.api("GET", `${root}/commits/main`);
-    check(current.sha === expectedHead, "Main advanced. Run Deploy Digestabot images on main with the same PR number to rebuild current main.");
+    const workflows = selected.map((app) => `${app}.yaml`);
+    for (const workflow of workflows) {
+      await this.api("POST", `${root}/actions/workflows/${workflow}/dispatches`, { ref: "main" });
+      console.log(`Requested ${workflow} on main.`);
+    }
+    return { pr_number: pr.number, merge_sha: pr.merge_commit_sha, apps: selected, workflows };
   }
 }
 
@@ -177,7 +142,8 @@ export function githubAPI(token) {
       ...(body && { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(30000),
     });
-    check(response.ok, `GitHub API ${method} failed (${response.status})`);
+    check(response.ok, `GitHub API ${method} ${path} failed (${response.status})`);
+    if (response.status === 204) return;
     return response.json();
   };
 }
@@ -195,23 +161,10 @@ async function main(command) {
     }
   } else if (command === "merge") {
     result = await client.merge(env.PR_NUMBER, env.EXPECTED_HEAD, JSON.parse(env.EXPECTED_APPS));
-  } else if (command === "deployment") {
-    result = await client.deployment(env.PR_NUMBER, [
-      env.ENABLE_PROD_DEPLOY_FIA_ARBEIDSGIVER_FRONTEND, env.ENABLE_PROD_DEPLOY_LYDIA_RADGIVER_FRONTEND,
-      env.ENABLE_PROD_DEPLOY_MIN_IA,
-    ]);
-  } else if (command === "guard") {
-    await client.guard(env.EXPECTED_HEAD, execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim());
-    if (env.GITHUB_STEP_SUMMARY) {
-      appendFileSync(env.GITHUB_STEP_SUMMARY, `Checked deployment revision: ${env.EXPECTED_HEAD}\n\n` +
-        "Nais deployment metadata records the workflow-start revision, not this checkout revision.\n");
-    }
-    return;
+  } else if (command === "dispatch") {
+    result = await client.dispatch(env.PR_NUMBER);
   } else {
     throw new Error("Unknown Digestabot command");
-  }
-  if (command === "deployment") {
-    result.matrix = result.apps.map((app) => ({ app, image_key: keys[apps.indexOf(app)] }));
   }
   for (const [key, value] of Object.entries(result)) {
     appendFileSync(env.GITHUB_OUTPUT, `${key}=${typeof value === "object" ? JSON.stringify(value) : value}\n`);
@@ -221,8 +174,10 @@ async function main(command) {
     if (result.head) summary += `\nSelected revision: ${result.head}\n`;
     if (result.merge_sha) summary += `\nMerged revision: ${result.merge_sha}\n`;
     if (result.apps) summary += `\nApps: ${result.apps.join(", ")}\n`;
-    if (result.prod_targets?.length) {
-      summary += "\nProduction deployment is enabled. Existing prod-gcp protection applies. This workflow adds no approval step.\n";
+    if (result.workflows) {
+      summary += "\nRequested workflows on main:\n" + result.workflows.map((workflow) =>
+        `- [${workflow}](https://github.com/${repository}/actions/workflows/${workflow})`).join("\n");
+      summary += "\n\nBuild and deployment results are reported by the app workflows, not this run.\n";
     }
     appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
   }
