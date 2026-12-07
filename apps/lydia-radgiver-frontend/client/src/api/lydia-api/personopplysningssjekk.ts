@@ -6,7 +6,12 @@ const personopplysningssjekkResultatSchema = z.object({
     kanInneholdePersonopplysninger: z.boolean(),
     inneholderTall: z.boolean(),
     inneholderEpost: z.boolean(),
-    kiFlagget: z.boolean().nullable(),
+    kiStatus: z.enum([
+        "FLAGGET",
+        "IKKE_FLAGGET",
+        "STOPPET_AV_INNHOLDSFILTER",
+        "IKKE_VURDERT_AV_KI",
+    ]),
 });
 
 export type PersonopplysningssjekkResultat = z.infer<
