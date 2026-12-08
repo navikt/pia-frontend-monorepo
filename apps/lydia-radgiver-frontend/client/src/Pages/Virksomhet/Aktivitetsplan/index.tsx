@@ -10,7 +10,7 @@ import {
     Tag,
 } from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
-import styles from "./salesforceaktiviteter.module.scss";
+import styles from "./aktivitetsplan.module.scss";
 import { useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
 
@@ -19,7 +19,7 @@ type SalesforceAktiviteterProps = {
     samarbeid: IaSakProsess;
 };
 
-export default function SalesforceAktiviteter({
+export default function Aktivitetsplan({
     iaSak,
     samarbeid,
 }: SalesforceAktiviteterProps) {

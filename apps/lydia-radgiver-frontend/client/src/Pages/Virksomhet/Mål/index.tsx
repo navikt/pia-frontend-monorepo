@@ -21,7 +21,7 @@ import { Mål, Samarbeidsmål, Sykefraværsmål } from "./målskjema";
 
 type Måldialog = "sykefravær" | "samarbeid";
 
-export default function MålFane({
+export default function MålInnhold({
     iaSak,
     samarbeid,
 }: {

@@ -8,7 +8,7 @@ import {
 import "@testing-library/jest-dom";
 import { axe } from "jest-axe";
 import { SWRConfig } from "swr";
-import MålFane from "./index";
+import MålInnhold from "./index";
 import { FEILMELDINGER } from "./målskjema";
 import { IASak } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
@@ -112,7 +112,7 @@ const falskBackend = (url: string, init?: RequestInit) => {
 const visSide = (iaSak: IASak = testIaSak) =>
     render(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-            <MålFane iaSak={iaSak} samarbeid={testSamarbeid} />
+            <MålInnhold iaSak={iaSak} samarbeid={testSamarbeid} />
         </SWRConfig>,
     );
 
