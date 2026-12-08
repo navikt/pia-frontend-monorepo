@@ -16,6 +16,17 @@ export const sammenlignPå = <T, U>(
     };
 };
 
+export const sammenlignFlere = <T>(
+    ...sammenligninger: Array<(a: T, b: T) => number>
+): (a: T, b: T) => number => (a: T, b: T) => {
+    let res = 0;
+    for (const sammenligning of sammenligninger) {
+        res = sammenligning(a, b)
+        if (res !== 0) return res
+    }
+    return res
+}
+
 export const sortertPå = <T, U>(
     liste: T[],
     hentFelt: (el: T) => U,
