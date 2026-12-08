@@ -30,9 +30,10 @@ import {
 import AdministrerSamarbeid from "./AdministrerSamarbeid";
 import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
-import MålFane from "./Mål";
+import MålInnhold from "./Mål";
 import { erIDev } from "../../components/Dekoratør/Dekoratør";
-import SalesforceAktiviteter from "./SalesforceAktiviteter";
+import Aktivitetsplan from "./Aktivitetsplan";
+import MålOgAktiviteterFane from "./MålOgAktiviteter";
 
 interface Props {
     virksomhet: Virksomhet;
@@ -256,15 +257,14 @@ function Samarbeidsinnhold({
         >
             <Tabs.List style={{ width: "100%" }}>
                 {iaSak && <Tabs.Tab value="plan" label="Samarbeidsplan" />}
-                {iaSak && erIDev && <Tabs.Tab value="maal" label="Mål" />}
-                {iaSak && (
-                    <Tabs.Tab value="kartlegging" label="Kartlegginger" />
-                )}
                 {iaSak && erIDev && (
                     <Tabs.Tab
-                        value="salesforce-aktiviteter"
-                        label="Salesforce-aktiviteter"
+                        value="maal-og-aktiviteter"
+                        label="Mål og aktiviteter"
                     />
+                )}
+                {iaSak && (
+                    <Tabs.Tab value="kartlegging" label="Kartlegginger" />
                 )}
             </Tabs.List>
             <Tabs.Panel value="plan">
@@ -276,9 +276,12 @@ function Samarbeidsinnhold({
                 )}
             </Tabs.Panel>
             {erIDev && (
-                <Tabs.Panel value="maal">
+                <Tabs.Panel value="maal-og-aktiviteter">
                     {iaSak && (
-                        <MålFane iaSak={iaSak} samarbeid={valgtSamarbeid} />
+                        <MålOgAktiviteterFane
+                            iaSak={iaSak}
+                            samarbeid={valgtSamarbeid}
+                        />
                     )}
                 </Tabs.Panel>
             )}
@@ -288,14 +291,6 @@ function Samarbeidsinnhold({
                     gjeldendeSamarbeid={valgtSamarbeid}
                 />
             </Tabs.Panel>
-            {iaSak && erIDev && (
-                <Tabs.Panel value="salesforce-aktiviteter">
-                    <SalesforceAktiviteter
-                        iaSak={iaSak}
-                        samarbeid={valgtSamarbeid}
-                    />
-                </Tabs.Panel>
-            )}
         </Tabs>
     );
 }
