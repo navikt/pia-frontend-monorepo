@@ -31,7 +31,8 @@ import AdministrerSamarbeid from "./AdministrerSamarbeid";
 import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
 import { erIDev } from "../../components/Dekoratør/Dekoratør";
-import MålOgAktiviteterFane from "./MålOgAktiviteter";
+import MålInnhold from "./Mål";
+import Aktivitetsplan from "./Aktivitetsplan";
 
 interface Props {
     virksomhet: Virksomhet;
@@ -282,10 +283,16 @@ function Samarbeidsinnhold({
             {erIDev && (
                 <Tabs.Panel value="maal-og-aktiviteter">
                     {iaSak && (
-                        <MålOgAktiviteterFane
-                            iaSak={iaSak}
-                            samarbeid={valgtSamarbeid}
-                        />
+                        <>
+                            <MålInnhold
+                                iaSak={iaSak}
+                                samarbeid={valgtSamarbeid}
+                            />
+                            <Aktivitetsplan
+                                iaSak={iaSak}
+                                samarbeid={valgtSamarbeid}
+                            />
+                        </>
                     )}
                 </Tabs.Panel>
             )}
