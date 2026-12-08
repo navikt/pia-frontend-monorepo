@@ -53,7 +53,8 @@ export default function SalesforceAktiviteter({
                 borderColor={"neutral-subtle"}
                 borderWidth={"1"}
                 borderRadius={"8"}
-                padding={"space-24"}
+                paddingInline={"space-24"}
+                paddingBlock={"space-8 space-24"}
             >
                 {!sorterteMøter.length ? (
                     <>
