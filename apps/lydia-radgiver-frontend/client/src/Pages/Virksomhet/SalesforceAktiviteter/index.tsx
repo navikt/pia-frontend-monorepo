@@ -2,7 +2,7 @@ import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
 import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import { Box, Table, Tag } from "@navikt/ds-react";
-import { lokalDato } from "../../../util/dato";
+import {erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./salesforceaktiviteter.module.scss";
 import { useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
@@ -104,10 +104,6 @@ function StatusTag({ status }: { status: Møtestatus }) {
 }
 
 function datoEllerDatoer(møteStart: Date, møteSlutt: Date) {
-    const MS_PER_DAG = 1000 * 60 * 60 * 24;
-    const dagDiff = Math.floor(
-        Math.abs(møteSlutt.getTime() - møteStart.getTime()) / MS_PER_DAG,
-    );
-    if (dagDiff === 0) return lokalDato(møteStart);
+    if (erSammeDato(møteStart, møteSlutt)) return lokalDato(møteStart);
     return `${lokalDato(møteStart)} – ${lokalDato(møteSlutt)}`;
 }
