@@ -255,14 +255,14 @@ function Samarbeidsinnhold({
         >
             <Tabs.List style={{ width: "100%" }}>
                 {iaSak && <Tabs.Tab value="plan" label="Samarbeidsplan" />}
+                {iaSak && (
+                    <Tabs.Tab value="kartlegging" label="Kartlegginger" />
+                )}
                 {iaSak && erIDev && (
                     <Tabs.Tab
                         value="maal-og-aktiviteter"
                         label="Mål og aktiviteter"
                     />
-                )}
-                {iaSak && (
-                    <Tabs.Tab value="kartlegging" label="Kartlegginger" />
                 )}
             </Tabs.List>
             <Tabs.Panel value="plan">
@@ -272,6 +272,12 @@ function Samarbeidsinnhold({
                         samarbeid={valgtSamarbeid}
                     />
                 )}
+            </Tabs.Panel>
+            <Tabs.Panel value="kartlegging">
+                <Kartleggingsliste
+                    iaSak={iaSak}
+                    gjeldendeSamarbeid={valgtSamarbeid}
+                />
             </Tabs.Panel>
             {erIDev && (
                 <Tabs.Panel value="maal-og-aktiviteter">
@@ -283,12 +289,6 @@ function Samarbeidsinnhold({
                     )}
                 </Tabs.Panel>
             )}
-            <Tabs.Panel value="kartlegging">
-                <Kartleggingsliste
-                    iaSak={iaSak}
-                    gjeldendeSamarbeid={valgtSamarbeid}
-                />
-            </Tabs.Panel>
         </Tabs>
     );
 }
