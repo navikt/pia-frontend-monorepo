@@ -21,21 +21,22 @@ export default function SalesforceAktiviteter({
         iaSak.saksnummer,
         samarbeid.id,
     );
-    if (!salesforceAktiviteter?.length) {
-        return (
-            <p>Ingen aktiviteter i Salesforce knyttet til dette samarbeidet.</p>
-        );
-    }
     const sorterteMøter = useMemo(
         () =>
-            salesforceAktiviteter.toSorted(
+            salesforceAktiviteter?.toSorted(
                 sammenlignFlere(
                     sammenlignPå((m) => m.møteStart, true),
                     sammenlignPå((m) => m.møteSlutt, true),
                 ),
-            ),
+            ) ?? [],
         [salesforceAktiviteter],
     );
+
+    if (!sorterteMøter.length) {
+        return (
+            <p>Ingen aktiviteter i Salesforce knyttet til dette samarbeidet.</p>
+        );
+    }
     return (
         <Box
             className={styles.salesforceAktiviteterBoks}
@@ -58,7 +59,7 @@ export default function SalesforceAktiviteter({
                     </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                    {sorterteMøter?.map((møte) => (
+                    {sorterteMøter.map((møte) => (
                         <Table.Row key={møte.id}>
                             <Table.DataCell style={{ minWidth: "15rem" }}>
                                 {møte.emne ?? "–"}
