@@ -226,25 +226,18 @@ export type ValgtÅrsakNyFlytDto = {
     dato?: string;
 };
 
-export const sfAktivitetsTypeEnum = z.enum(["Møte", "Oppgave"]);
+export const sfMøteStatusEnum = z.enum(["PLANLAGT", "GJENNOMFØRT"])
 
-export const sfAktivitetsStatusEnum = z.enum(["Åpen", "Fullført"]);
+export type Møtestatus = z.infer<typeof sfMøteStatusEnum>;
 
-export const salesforceAktivitetSchema = z.object({
+export const salesforceMøteAktivitetSchema = z.object({
     id: z.string(),
-    sistEndretISalesforce: datoSchema.nullish(),
-    type: sfAktivitetsTypeEnum.nullish(),
-    saksnummer: z.string().nullish(),
-    samarbeidsId: z.int().nullish(),
-    planId: z.string().nullish(),
-    tema: z.string().nullish(),
-    undertema: z.string().array().nullish(),
-    planlagt: datoSchema.nullish(),
-    fullført: datoSchema.nullish(),
-    møteStart: datoSchema.nullish(),
-    møteSlutt: datoSchema.nullish(),
-    status: sfAktivitetsStatusEnum.nullish(),
+    saksnummer: z.string(),
+    samarbeidsId: z.int(),
+    møteStart: datoSchema,
+    møteSlutt: datoSchema,
     emne: z.string().nullish(),
+    møteStatus: sfMøteStatusEnum,
 });
 
-export type SalesforceAktivitet = z.infer<typeof salesforceAktivitetSchema>;
+export type SalesforceMøteAktivitet = z.infer<typeof salesforceMøteAktivitetSchema>;

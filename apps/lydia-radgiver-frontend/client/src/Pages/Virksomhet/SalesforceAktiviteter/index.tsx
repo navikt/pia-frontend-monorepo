@@ -1,22 +1,38 @@
 import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
-import { IASak } from "../../../domenetyper/domenetyper";
+import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import { Box, Table, Tag } from "@navikt/ds-react";
-import { lokalDato, lokalDatoMedKlokkeslett } from "../../../util/dato";
+import {erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./salesforceaktiviteter.module.scss";
+import { useMemo } from "react";
+import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
 
 type SalesforceAktiviteterProps = {
     iaSak: IASak;
     samarbeid: IaSakProsess;
 };
 
-export default function SalesforceAktiviteter({ iaSak, samarbeid }: SalesforceAktiviteterProps) {
+export default function SalesforceAktiviteter({
+    iaSak,
+    samarbeid,
+}: SalesforceAktiviteterProps) {
     const { data: salesforceAktiviteter } = useHentSalesforceAktiviteter(
         iaSak.orgnr,
         iaSak.saksnummer,
         samarbeid.id,
     );
-    if (!salesforceAktiviteter?.length) {
+    const sorterteMøter = useMemo(
+        () =>
+            salesforceAktiviteter?.toSorted(
+                sammenlignFlere(
+                    sammenlignPå((m) => m.møteStart, true),
+                    sammenlignPå((m) => m.møteSlutt, true),
+                ),
+            ) ?? [],
+        [salesforceAktiviteter],
+    );
+
+    if (!sorterteMøter.length) {
         return (
             <p>Ingen aktiviteter i Salesforce knyttet til dette samarbeidet.</p>
         );
@@ -35,12 +51,6 @@ export default function SalesforceAktiviteter({ iaSak, samarbeid }: SalesforceAk
                     <Table.Row>
                         <Table.HeaderCell scope="col">Emne</Table.HeaderCell>
                         <Table.HeaderCell scope={"col"}>
-                            Planlagt
-                        </Table.HeaderCell>
-                        <Table.HeaderCell scope={"col"}>
-                            Fullført
-                        </Table.HeaderCell>
-                        <Table.HeaderCell scope={"col"}>
                             Møtetid
                         </Table.HeaderCell>
                         <Table.HeaderCell scope={"col"}>
@@ -49,32 +59,21 @@ export default function SalesforceAktiviteter({ iaSak, samarbeid }: SalesforceAk
                     </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                    {salesforceAktiviteter?.map((aktivitet) => (
-                        <Table.Row key={aktivitet.id}>
+                    {sorterteMøter.map((møte) => (
+                        <Table.Row key={møte.id}>
                             <Table.DataCell style={{ minWidth: "15rem" }}>
-                                {aktivitet.emne ?? "–"}
+                                {møte.emne ?? "–"}
                             </Table.DataCell>
                             <Table.DataCell>
-                                {lokalDatoEllerStrek(aktivitet.planlagt)}
+                                <span className={styles.noWrap}>
+                                    {datoEllerDatoer(
+                                        møte.møteStart,
+                                        møte.møteSlutt,
+                                    )}
+                                </span>
                             </Table.DataCell>
                             <Table.DataCell>
-                                {lokalDatoEllerStrek(aktivitet.fullført)}
-                            </Table.DataCell>
-                            <Table.DataCell>
-                                {aktivitet.møteStart && aktivitet.møteSlutt ? (
-                                    <span className={styles.noWrap}>
-                                        {`${lokalDatoMedKlokkeslett(aktivitet.møteStart)} – ${lokalDatoMedKlokkeslett(aktivitet.møteSlutt)}`}
-                                    </span>
-                                ) : (
-                                    "–"
-                                )}
-                            </Table.DataCell>
-                            <Table.DataCell>
-                                {aktivitet.status ? (
-                                    <StatusTag status={aktivitet.status} />
-                                ) : (
-                                    "–"
-                                )}
+                                {<StatusTag status={møte.møteStatus} />}
                             </Table.DataCell>
                         </Table.Row>
                     ))}
@@ -84,19 +83,28 @@ export default function SalesforceAktiviteter({ iaSak, samarbeid }: SalesforceAk
     );
 }
 
-function StatusTag({ status }: { status: "Åpen" | "Fullført" }) {
+function StatusTag({ status }: { status: Møtestatus }) {
     const fellesProps = {
         variant: "strong",
         size: "xsmall",
-        children: status,
     } as const;
-    if (status === "Åpen") {
-        return <Tag data-color={"neutral"} {...fellesProps} />;
+    if (status === "PLANLAGT") {
+        return (
+            <Tag data-color={"neutral"} {...fellesProps}>
+                Planlagt
+            </Tag>
+        );
     }
-    return <Tag data-color={"success"} {...fellesProps} />;
+    if (status === "GJENNOMFØRT") {
+        return (
+            <Tag data-color={"success"} {...fellesProps}>
+                Gjennomført
+            </Tag>
+        );
+    }
 }
 
-const lokalDatoEllerStrek = (dato: Date | null | undefined) => {
-    return dato ? lokalDato(dato) : "–";
-};
-
+function datoEllerDatoer(møteStart: Date, møteSlutt: Date) {
+    if (erSammeDato(møteStart, møteSlutt)) return lokalDato(møteStart);
+    return `${lokalDato(møteStart)} – ${lokalDato(møteSlutt)}`;
+}

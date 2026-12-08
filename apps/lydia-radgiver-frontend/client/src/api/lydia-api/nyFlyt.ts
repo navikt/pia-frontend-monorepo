@@ -1,8 +1,8 @@
 import {
     IASak,
     iaSakSchema,
-    SalesforceAktivitet,
-    salesforceAktivitetSchema,
+    SalesforceMøteAktivitet,
+    salesforceMøteAktivitetSchema,
     ValgtÅrsakNyFlytDto,
     VirksomhetTilstandAutomatiskOppdateringDto,
     VirksomhetTilstandDto,
@@ -393,8 +393,8 @@ export const useHentSalesforceAktiviteter = (
     saksnummer: string,
     samarbeidId: number,
 ) => {
-    return useSwrTemplate<SalesforceAktivitet[]>(
+    return useSwrTemplate<SalesforceMøteAktivitet[]>(
         `${nyFlytApiBasePath}/virksomhet/${orgnummer}/samarbeidsperiode/${saksnummer}/samarbeid/${samarbeidId}/salesforce-aktiviteter`,
-        salesforceAktivitetSchema.array(),
+        salesforceMøteAktivitetSchema.array(),
     );
 };
