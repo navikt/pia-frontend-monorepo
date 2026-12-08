@@ -16,6 +16,12 @@ export const sammenlignPå = <T, U>(
     };
 };
 
+/**
+ * Gitt flere sammenligningsfunksjoner, prioriterer den den første og går videre til den neste
+ * kun hvis de ble like under sammenligning
+ * @param sammenligninger
+ * @return en kombinert sammenligningsfunksjon
+ */
 export const sammenlignFlere = <T>(
     ...sammenligninger: Array<(a: T, b: T) => number>
 ): (a: T, b: T) => number => (a: T, b: T) => {
