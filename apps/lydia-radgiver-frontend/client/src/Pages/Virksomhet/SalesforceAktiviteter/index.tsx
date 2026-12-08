@@ -1,8 +1,15 @@
 import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
 import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
-import { Box, Table, Tag } from "@navikt/ds-react";
-import {erSammeDato, lokalDato } from "../../../util/dato";
+import {
+    BodyLong,
+    BodyShort,
+    Box,
+    Heading,
+    Table,
+    Tag,
+} from "@navikt/ds-react";
+import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./salesforceaktiviteter.module.scss";
 import { useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
@@ -32,61 +39,78 @@ export default function SalesforceAktiviteter({
         [salesforceAktiviteter],
     );
 
-    if (!sorterteMøter.length) {
-        return (
-            <p>Ingen aktiviteter i Salesforce knyttet til dette samarbeidet.</p>
-        );
-    }
     return (
-        <Box
-            className={styles.salesforceAktiviteterBoks}
-            background={"default"}
-            borderColor={"neutral-subtle"}
-            borderWidth={"1"}
-            borderRadius={"8"}
-            padding={"space-24"}
-        >
-            <Table className={styles.aktiviteterTabell}>
-                <Table.Header className={styles.noWrap}>
-                    <Table.Row>
-                        <Table.HeaderCell scope="col">Emne</Table.HeaderCell>
-                        <Table.HeaderCell scope={"col"}>
-                            Møtetid
-                        </Table.HeaderCell>
-                        <Table.HeaderCell scope={"col"}>
-                            Status
-                        </Table.HeaderCell>
-                    </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                    {sorterteMøter.map((møte) => (
-                        <Table.Row key={møte.id}>
-                            <Table.DataCell style={{ minWidth: "15rem" }}>
-                                {møte.emne ?? "–"}
-                            </Table.DataCell>
-                            <Table.DataCell>
-                                <span className={styles.noWrap}>
-                                    {datoEllerDatoer(
-                                        møte.møteStart,
-                                        møte.møteSlutt,
-                                    )}
-                                </span>
-                            </Table.DataCell>
-                            <Table.DataCell>
-                                {<StatusTag status={møte.møteStatus} />}
-                            </Table.DataCell>
-                        </Table.Row>
-                    ))}
-                </Table.Body>
-            </Table>
+        <Box paddingBlock={"space-24"}>
+            <Heading level={"3"} size={"medium"}>
+                Aktiviteter
+            </Heading>
+            <BodyLong>
+                Her er en oversikt over alle registrerte møter i Salesforce
+            </BodyLong>
+            <Box
+                className={styles.salesforceAktiviteterBoks}
+                background={"default"}
+                borderColor={"neutral-subtle"}
+                borderWidth={"1"}
+                borderRadius={"8"}
+                padding={"space-24"}
+            >
+                {!sorterteMøter.length ? (
+                    <>
+                        <Heading size={"small"}>Aktivitetsplan</Heading>
+                        <BodyShort style={{ marginBottom: "24px" }}>
+                            Aktiviteter importeres automatisk fra Salesforce
+                        </BodyShort>
+                        <em>Ingen aktiviteter planlagt</em>
+                    </>
+                ) : (
+                    <Table className={styles.aktiviteterTabell}>
+                        <Table.Header className={styles.noWrap}>
+                            <Table.Row>
+                                <Table.HeaderCell scope="col">
+                                    Emne
+                                </Table.HeaderCell>
+                                <Table.HeaderCell scope={"col"}>
+                                    Møtetid
+                                </Table.HeaderCell>
+                                <Table.HeaderCell scope={"col"}>
+                                    Status
+                                </Table.HeaderCell>
+                            </Table.Row>
+                        </Table.Header>
+                        <Table.Body>
+                            {sorterteMøter.map((møte) => (
+                                <Table.Row key={møte.id}>
+                                    <Table.DataCell
+                                        style={{ minWidth: "15rem" }}
+                                    >
+                                        {møte.emne ?? "–"}
+                                    </Table.DataCell>
+                                    <Table.DataCell>
+                                        <span className={styles.noWrap}>
+                                            {datoEllerDatoer(
+                                                møte.møteStart,
+                                                møte.møteSlutt,
+                                            )}
+                                        </span>
+                                    </Table.DataCell>
+                                    <Table.DataCell>
+                                        {<StatusTag status={møte.møteStatus} />}
+                                    </Table.DataCell>
+                                </Table.Row>
+                            ))}
+                        </Table.Body>
+                    </Table>
+                )}
+            </Box>
         </Box>
     );
 }
 
 function StatusTag({ status }: { status: Møtestatus }) {
     const fellesProps = {
-        variant: "strong",
-        size: "xsmall",
+        variant: "moderate",
+        size: "small",
     } as const;
     if (status === "PLANLAGT") {
         return (
