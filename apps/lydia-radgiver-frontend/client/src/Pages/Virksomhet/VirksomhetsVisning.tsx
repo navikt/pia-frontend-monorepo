@@ -30,9 +30,7 @@ import {
 import AdministrerSamarbeid from "./AdministrerSamarbeid";
 import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
-import MålInnhold from "./Mål";
 import { erIDev } from "../../components/Dekoratør/Dekoratør";
-import Aktivitetsplan from "./Aktivitetsplan";
 import MålOgAktiviteterFane from "./MålOgAktiviteter";
 
 interface Props {
