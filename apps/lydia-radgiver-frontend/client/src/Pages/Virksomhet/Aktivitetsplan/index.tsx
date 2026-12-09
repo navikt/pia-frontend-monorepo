@@ -1,13 +1,7 @@
 import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
 import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
-import {
-    BodyLong,
-    BodyShort,
-    Box,
-    Heading,
-    Tag,
-} from "@navikt/ds-react";
+import { BodyLong, BodyShort, Box, Heading, Tag } from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./aktivitetsplan.module.scss";
 import { useId, useMemo } from "react";
@@ -71,7 +65,7 @@ export default function Aktivitetsplan({
                         <thead className={styles.noWrap}>
                             <tr>
                                 <th scope="col">Emne</th>
-                                <th scope={"col"}>Møtetid</th>
+                                <th scope={"col"}>Dato</th>
                                 <th scope={"col"}>Status</th>
                             </tr>
                         </thead>
