@@ -53,8 +53,7 @@ export default function Aktivitetsplan({
                 borderColor={"neutral-subtle"}
                 borderWidth={"1"}
                 borderRadius={"8"}
-                paddingInline={"space-24"}
-                paddingBlock={"space-8 space-24"}
+                padding={"space-24"}
             >
                 {!sorterteMøter.length ? (
                     <>
@@ -65,43 +64,35 @@ export default function Aktivitetsplan({
                         <em>Ingen aktiviteter planlagt</em>
                     </>
                 ) : (
-                    <Table className={styles.aktiviteterTabell}>
-                        <Table.Header className={styles.noWrap}>
-                            <Table.Row>
-                                <Table.HeaderCell scope="col">
-                                    Emne
-                                </Table.HeaderCell>
-                                <Table.HeaderCell scope={"col"}>
-                                    Møtetid
-                                </Table.HeaderCell>
-                                <Table.HeaderCell scope={"col"}>
-                                    Status
-                                </Table.HeaderCell>
-                            </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
+                    <table className={styles.aktiviteterTabell}>
+                        <thead className={styles.noWrap}>
+                            <tr>
+                                <th scope="col">Emne</th>
+                                <th scope={"col"}>Møtetid</th>
+                                <th scope={"col"}>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
                             {sorterteMøter.map((møte) => (
-                                <Table.Row key={møte.id}>
-                                    <Table.DataCell
-                                        style={{ minWidth: "15rem" }}
-                                    >
+                                <tr key={møte.id}>
+                                    <td style={{ minWidth: "15rem" }}>
                                         {møte.emne ?? "–"}
-                                    </Table.DataCell>
-                                    <Table.DataCell>
+                                    </td>
+                                    <td>
                                         <span className={styles.noWrap}>
                                             {datoEllerDatoer(
                                                 møte.møteStart,
                                                 møte.møteSlutt,
                                             )}
                                         </span>
-                                    </Table.DataCell>
-                                    <Table.DataCell>
+                                    </td>
+                                    <td>
                                         {<StatusTag status={møte.møteStatus} />}
-                                    </Table.DataCell>
-                                </Table.Row>
+                                    </td>
+                                </tr>
                             ))}
-                        </Table.Body>
-                    </Table>
+                        </tbody>
+                    </table>
                 )}
             </Box>
         </Box>
