@@ -92,7 +92,10 @@ export default function Aktivitetsplan({
                         data={sorterteMøter}
                         getRowId={({ id }) => id}
                     >
-                        <DataGrid.Table layout={"auto"} />
+                        <DataGrid.Table
+                            layout={"auto"}
+                            className={styles.aktiviteterTabell}
+                        />
                     </DataGrid>
                 )}
             </Box>

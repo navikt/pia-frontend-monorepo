@@ -6,17 +6,8 @@
   overflow-x: auto;
 
   .aktiviteterTabell {
-    min-width: fit-content;
-
-    th,
-    td {
-      vertical-align: top;
-    }
-
-    ul {
-      margin-block: 0;
-      list-style: inside;
-      padding-left: 0;
+    th {
+      background-color: var(--ax-bg-accent-moderate);
     }
   }
 }
