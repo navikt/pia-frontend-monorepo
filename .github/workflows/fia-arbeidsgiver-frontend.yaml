@@ -259,7 +259,7 @@ jobs:
   deploy-branch-to-dev:
     name: Deploy Fia branch to dev-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/patch-glob-minimatch-qs'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/security-quality-2026-12-09'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
