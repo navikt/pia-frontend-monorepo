@@ -6,12 +6,11 @@ import {
     BodyShort,
     Box,
     Heading,
-    Table,
     Tag,
 } from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./aktivitetsplan.module.scss";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
 
 type SalesforceAktiviteterProps = {
@@ -23,6 +22,7 @@ export default function Aktivitetsplan({
     iaSak,
     samarbeid,
 }: SalesforceAktiviteterProps) {
+    const aktivitetsoverskriftId = useId();
     const { data: salesforceAktiviteter } = useHentSalesforceAktiviteter(
         iaSak.orgnr,
         iaSak.saksnummer,
@@ -41,13 +41,16 @@ export default function Aktivitetsplan({
 
     return (
         <Box paddingBlock={"space-24"}>
-            <Heading level={"3"} size={"medium"}>
+            <Heading id={aktivitetsoverskriftId} level={"3"} size={"medium"}>
                 Aktiviteter
             </Heading>
             <BodyLong>
                 Her er en oversikt over alle registrerte møter i Salesforce
             </BodyLong>
             <Box
+                as="section"
+                aria-labelledby={aktivitetsoverskriftId}
+                tabIndex={sorterteMøter.length ? 0 : undefined}
                 className={styles.salesforceAktiviteterBoks}
                 background={"default"}
                 borderColor={"neutral-subtle"}

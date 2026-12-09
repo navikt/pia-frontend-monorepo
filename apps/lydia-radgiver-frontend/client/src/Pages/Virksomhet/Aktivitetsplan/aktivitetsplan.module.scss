@@ -5,11 +5,16 @@
   max-width: 90rem;
   overflow-x: auto;
 
+  &:focus-visible {
+    outline: 2px solid var(--ax-border-focus);
+    outline-offset: -2px;
+  }
+
   .aktiviteterTabell {
     border-collapse: separate;
     border-spacing: var(--ax-space-12);
     margin: calc(0px - var(--ax-space-12));
-    width: 100%;
+    width: calc(100% + (2 * var(--ax-space-12)));
 
     th, td {
       border-radius: 10px;
