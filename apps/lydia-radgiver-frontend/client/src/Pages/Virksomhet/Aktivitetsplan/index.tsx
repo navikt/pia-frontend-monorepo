@@ -1,7 +1,20 @@
 import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
-import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
+import {
+    IASak,
+    Møtestatus,
+    sfMøteStatusEnum,
+} from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
-import { BodyLong, BodyShort, Box, Heading, Tag } from "@navikt/ds-react";
+import {
+    BodyLong,
+    BodyShort,
+    Box,
+    Heading,
+    HStack,
+    ProgressBar,
+    Tag,
+    VStack,
+} from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./aktivitetsplan.module.scss";
 import { useId, useMemo } from "react";
@@ -33,6 +46,14 @@ export default function Aktivitetsplan({
         [salesforceAktiviteter],
     );
 
+    const totaltAntallMøter = sorterteMøter.length;
+    const gjennomførteMøter = sorterteMøter.filter(
+        (møte) => møte.møteStatus === sfMøteStatusEnum.enum.GJENNOMFØRT,
+    ).length;
+    const planlagteMøter = totaltAntallMøter - gjennomførteMøter;
+
+    const førsteMøte = sorterteMøter[sorterteMøter.length - 1];
+    const sisteMøte = sorterteMøter[0];
     return (
         <Box paddingBlock={"space-24"}>
             <Heading id={aktivitetsoverskriftId} level={"3"} size={"medium"}>
@@ -61,35 +82,62 @@ export default function Aktivitetsplan({
                         <em>Ingen aktiviteter planlagt</em>
                     </>
                 ) : (
-                    <table className={styles.aktiviteterTabell}>
-                        <thead className={styles.noWrap}>
-                            <tr>
-                                <th scope="col">Emne</th>
-                                <th scope={"col"}>Dato</th>
-                                <th scope={"col"}>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sorterteMøter.map((møte) => (
-                                <tr key={møte.id}>
-                                    <td style={{ minWidth: "15rem" }}>
-                                        {møte.emne ?? "–"}
-                                    </td>
-                                    <td>
-                                        <span className={styles.noWrap}>
-                                            {datoEllerDatoer(
-                                                møte.møteStart,
-                                                møte.møteSlutt,
-                                            )}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {<StatusTag status={møte.møteStatus} />}
-                                    </td>
+                    <VStack gap={"space-48"}>
+                        <div>
+                            <HStack
+                                id="progress-bar-label-small"
+                                justify={"space-between"}
+                            >
+                                <p>Gjennomførte møter ({gjennomførteMøter})</p>
+                                <p>Planlagte møter ({planlagteMøter})</p>
+                            </HStack>
+                            <ProgressBar
+                                value={gjennomførteMøter}
+                                valueMax={totaltAntallMøter}
+                                size="small"
+                                aria-labelledby="progress-bar-label-small"
+                                data-color={"brand-beige"}
+                                className={styles.tidslinje}
+                            />
+                            <HStack justify={"space-between"}>
+                                <p>{lokalDato(førsteMøte.møteStart)}</p>
+                                <p>{lokalDato(sisteMøte.møteSlutt)}</p>
+                            </HStack>
+                        </div>
+                        <table className={styles.aktiviteterTabell}>
+                            <thead className={styles.noWrap}>
+                                <tr>
+                                    <th scope="col">Emne</th>
+                                    <th scope={"col"}>Dato</th>
+                                    <th scope={"col"}>Status</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {sorterteMøter.map((møte) => (
+                                    <tr key={møte.id}>
+                                        <td style={{ minWidth: "15rem" }}>
+                                            {møte.emne ?? "–"}
+                                        </td>
+                                        <td>
+                                            <span className={styles.noWrap}>
+                                                {datoEllerDatoer(
+                                                    møte.møteStart,
+                                                    møte.møteSlutt,
+                                                )}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {
+                                                <StatusTag
+                                                    status={møte.møteStatus}
+                                                />
+                                            }
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </VStack>
                 )}
             </Box>
         </Box>

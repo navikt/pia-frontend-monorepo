@@ -1,5 +1,7 @@
 
 .salesforceAktiviteterBoks {
+  --aktivitetsplan-bg-custom: #3C1F15;
+
   margin-top: 24px;
   min-width: 0;
   max-width: 90rem;
@@ -8,6 +10,10 @@
   &:focus-visible {
     outline: 2px solid var(--ax-border-focus);
     outline-offset: -2px;
+  }
+
+  .tidslinje {
+    --ax-bg-brand-beige-strong: var(--aktivitetsplan-bg-custom);
   }
 
   .aktiviteterTabell {
@@ -23,7 +29,7 @@
 
     th {
       padding-block: var(--ax-space-16);
-      background-color: #3C1F15;
+      background-color: var(--aktivitetsplan-bg-custom);
       text-align: left;
       color: var(--ax-text-neutral-contrast);
     }
