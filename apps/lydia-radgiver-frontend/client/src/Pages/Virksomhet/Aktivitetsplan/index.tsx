@@ -1,18 +1,16 @@
 import { useHentSalesforceAktiviteter } from "../../../api/lydia-api/nyFlyt";
-import { IASak, Møtestatus } from "../../../domenetyper/domenetyper";
-import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import {
-    BodyLong,
-    BodyShort,
-    Box,
-    Heading,
-    Table,
-    Tag,
-} from "@navikt/ds-react";
+    IASak,
+    Møtestatus,
+    SalesforceMøteAktivitet,
+} from "../../../domenetyper/domenetyper";
+import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
+import { BodyLong, BodyShort, Box, Heading, Tag } from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./aktivitetsplan.module.scss";
 import { useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
+import { DataGrid } from "@navikt/ds-react/PREVIEW";
 
 type SalesforceAktiviteterProps = {
     iaSak: IASak;
@@ -39,6 +37,31 @@ export default function Aktivitetsplan({
         [salesforceAktiviteter],
     );
 
+    const columns: DataGrid.Columns<SalesforceMøteAktivitet> = useMemo(
+        () => [
+            {
+                id: "emne",
+                header: "Emne",
+                bodyCell: ({ emne }) => emne ?? "–",
+            },
+            {
+                id: "møtetid",
+                header: "Møtetid",
+                bodyCell: ({ møteSlutt, møteStart }) => (
+                    <span className={styles.noWrap}>
+                        {datoEllerDatoer(møteStart, møteSlutt)}
+                    </span>
+                ),
+            },
+            {
+                id: "status",
+                header: "Status",
+                bodyCell: ({ møteStatus }) => <StatusTag status={møteStatus} />,
+            },
+        ],
+        [],
+    );
+
     return (
         <Box paddingBlock={"space-24"}>
             <Heading level={"3"} size={"medium"}>
@@ -53,8 +76,7 @@ export default function Aktivitetsplan({
                 borderColor={"neutral-subtle"}
                 borderWidth={"1"}
                 borderRadius={"8"}
-                paddingInline={"space-24"}
-                paddingBlock={"space-8 space-24"}
+                padding={"space-24"}
             >
                 {!sorterteMøter.length ? (
                     <>
@@ -65,43 +87,13 @@ export default function Aktivitetsplan({
                         <em>Ingen aktiviteter planlagt</em>
                     </>
                 ) : (
-                    <Table className={styles.aktiviteterTabell}>
-                        <Table.Header className={styles.noWrap}>
-                            <Table.Row>
-                                <Table.HeaderCell scope="col">
-                                    Emne
-                                </Table.HeaderCell>
-                                <Table.HeaderCell scope={"col"}>
-                                    Møtetid
-                                </Table.HeaderCell>
-                                <Table.HeaderCell scope={"col"}>
-                                    Status
-                                </Table.HeaderCell>
-                            </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
-                            {sorterteMøter.map((møte) => (
-                                <Table.Row key={møte.id}>
-                                    <Table.DataCell
-                                        style={{ minWidth: "15rem" }}
-                                    >
-                                        {møte.emne ?? "–"}
-                                    </Table.DataCell>
-                                    <Table.DataCell>
-                                        <span className={styles.noWrap}>
-                                            {datoEllerDatoer(
-                                                møte.møteStart,
-                                                møte.møteSlutt,
-                                            )}
-                                        </span>
-                                    </Table.DataCell>
-                                    <Table.DataCell>
-                                        {<StatusTag status={møte.møteStatus} />}
-                                    </Table.DataCell>
-                                </Table.Row>
-                            ))}
-                        </Table.Body>
-                    </Table>
+                    <DataGrid
+                        columns={columns}
+                        data={sorterteMøter}
+                        getRowId={({ id }) => id}
+                    >
+                        <DataGrid.Table layout={"auto"} />
+                    </DataGrid>
                 )}
             </Box>
         </Box>
