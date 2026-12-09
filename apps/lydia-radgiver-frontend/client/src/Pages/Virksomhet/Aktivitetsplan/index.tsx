@@ -45,8 +45,8 @@ export default function Aktivitetsplan({
                 bodyCell: ({ emne }) => emne ?? "–",
             },
             {
-                id: "møtetid",
-                header: "Møtetid",
+                id: "dato",
+                header: "Dato",
                 bodyCell: ({ møteSlutt, møteStart }) => (
                     <span className={styles.noWrap}>
                         {datoEllerDatoer(møteStart, møteSlutt)}
