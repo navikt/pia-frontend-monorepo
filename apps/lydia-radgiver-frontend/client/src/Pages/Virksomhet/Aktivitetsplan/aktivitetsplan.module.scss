@@ -1,15 +1,52 @@
 
 .salesforceAktiviteterBoks {
+  --aktivitetsplan-border-neutral-subtle: var(--ax-border-neutral-subtle);
+
   margin-top: 24px;
   min-width: 0;
-  max-width: 90rem;
+  max-width: 60rem;
   overflow-x: auto;
 
-  .aktiviteterTabell {
-    th {
-      background-color: var(--ax-bg-accent-moderate);
+  .dataGrid {
+    --ax-border-neutral-subtle: transparent;
+    --aktivitetsplan-celleavstand: var(--ax-space-12);
+
+    // Utlign tabell-margin
+    margin: calc(-1 * var(--aktivitetsplan-celleavstand));
+    width: calc(100% + 2 * var(--aktivitetsplan-celleavstand));
+
+    .aktiviteterTabell {
+      --ax-border-neutral-subtle: var(--aktivitetsplan-border-neutral-subtle);
+
+      border-collapse: separate;
+      border-spacing: var(--aktivitetsplan-celleavstand);
+      border-width: 0;
+
+      thead {
+        box-shadow: none;
+      }
+
+      th, td {
+        border-color: transparent !important;
+        box-shadow: none;
+        border-radius: 10px;
+      }
+
+      th {
+        padding-top: 7px;
+        padding-bottom: 7px;
+        background-color: #3C1F15;
+        color: var(--ax-text-neutral-contrast);
+      }
+
+      td {
+        // Aksel legger allerede 12 px på hver side av celleinnholdet.
+        padding-block: calc(var(--ax-space-40) - var(--ax-space-12));
+        background-color: #F5F4F3;
+      }
     }
   }
+
 }
 
 .noWrap {
