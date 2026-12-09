@@ -42,7 +42,7 @@
       td {
         // Aksel legger allerede 12 px på hver side av celleinnholdet.
         padding-block: calc(var(--ax-space-40) - var(--ax-space-12));
-        background-color: #F5F4F3;
+        background-color: var(--ax-bg-neutral-soft);
       }
     }
   }
