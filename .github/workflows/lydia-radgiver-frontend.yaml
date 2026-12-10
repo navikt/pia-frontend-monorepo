@@ -216,7 +216,7 @@ jobs:
   deploy-branch-to-dev:
     name: Deploy lydia-radgiver-frontend branch to dev-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/security-minors-2026-12-10'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/checkboxOgKitekst'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
