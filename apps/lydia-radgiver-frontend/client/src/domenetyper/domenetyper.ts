@@ -226,7 +226,7 @@ export type ValgtÅrsakNyFlytDto = {
     dato?: string;
 };
 
-export const sfMøteStatusEnum = z.enum(["PLANLAGT", "GJENNOMFØRT"])
+export const sfMøteStatusEnum = z.enum(["PLANLAGT", "GJENNOMFØRT"]);
 
 export type Møtestatus = z.infer<typeof sfMøteStatusEnum>;
 
@@ -238,6 +238,9 @@ export const salesforceMøteAktivitetSchema = z.object({
     møteSlutt: datoSchema,
     emne: z.string().nullish(),
     møteStatus: sfMøteStatusEnum,
+    rådgiver: z.string().nullish(),
 });
 
-export type SalesforceMøteAktivitet = z.infer<typeof salesforceMøteAktivitetSchema>;
+export type SalesforceMøteAktivitet = z.infer<
+    typeof salesforceMøteAktivitetSchema
+>;
