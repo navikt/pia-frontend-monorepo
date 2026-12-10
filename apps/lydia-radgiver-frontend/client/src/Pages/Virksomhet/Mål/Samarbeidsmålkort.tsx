@@ -6,7 +6,9 @@ import {
     Textarea,
 } from "@navikt/ds-react";
 import { PersonopplysningssjekkResultat } from "../../../api/lydia-api/personopplysningssjekk";
+import { KiSjekkinformasjon } from "./KiSjekkinformasjon";
 import {
+    kreverBekreftelse,
     lagreLikevelId,
     MAKS_ANTALL_TEGN_I_MÅL,
     redigerKnappId,
@@ -14,6 +16,7 @@ import {
 } from "./målskjema";
 import { Målkortknapper, Målkortramme } from "./Målkort";
 import {
+    BekreftPersonopplysninger,
     Personopplysningsadvarsel,
     Sjekkfeil,
 } from "./Personopplysningsadvarsel";
@@ -38,7 +41,9 @@ export function Samarbeidsmålkort({
         tekst: string;
         feil?: string;
         sjekk?: Sjekk;
+        bekreftet: boolean;
         onEndre: (tekst: string) => void;
+        onBekreft: (bekreftet: boolean) => void;
         onLagre: () => void;
         onLagreLikevel: () => void;
         onAvbryt: () => void;
@@ -47,13 +52,16 @@ export function Samarbeidsmålkort({
     const tekstId = `${feltId}-tekst`;
     if (redigering) {
         const { sjekk } = redigering;
+        const kiInformasjonId = `${feltId}-ki-informasjon`;
         const sjekker = sjekk?.status === "sjekker";
+        const visLagreLikevel = kreverBekreftelse(sjekk);
         return (
             <Målkortramme>
                 <Textarea
                     id={feltId}
                     label="Endre mål"
                     description="Husk ingen personopplysninger."
+                    aria-describedby={kiInformasjonId}
                     maxLength={MAKS_ANTALL_TEGN_I_MÅL}
                     value={redigering.tekst}
                     error={redigering.feil}
@@ -70,8 +78,15 @@ export function Samarbeidsmålkort({
                         <Personopplysningsadvarsel resultat={funn} />
                     )
                 )}
-                <HStack gap="space-8" wrap>
-                    {sjekk?.status !== "funn" && (
+                {visLagreLikevel && (
+                    <BekreftPersonopplysninger
+                        feltId={feltId}
+                        bekreftet={redigering.bekreftet}
+                        onBekreft={redigering.onBekreft}
+                    />
+                )}
+                <HStack gap="space-8" align="center" wrap>
+                    {!visLagreLikevel && (
                         <Button
                             type="button"
                             size="small"
@@ -81,16 +96,11 @@ export function Samarbeidsmålkort({
                             Lagre
                         </Button>
                     )}
-                    {(sjekk?.status === "funn" ||
-                        sjekk?.status === "feilet") && (
+                    {visLagreLikevel && (
                         <Button
                             id={lagreLikevelId(feltId)}
                             type="button"
-                            variant={
-                                sjekk.status === "funn"
-                                    ? "primary"
-                                    : "secondary"
-                            }
+                            disabled={!redigering.bekreftet}
                             size="small"
                             onClick={redigering.onLagreLikevel}
                         >
@@ -106,6 +116,7 @@ export function Samarbeidsmålkort({
                     >
                         Avbryt
                     </Button>
+                    <KiSjekkinformasjon id={kiInformasjonId} />
                 </HStack>
             </Målkortramme>
         );

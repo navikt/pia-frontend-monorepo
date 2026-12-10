@@ -8,12 +8,15 @@ import {
     Textarea,
     VStack,
 } from "@navikt/ds-react";
+import { KiSjekkinformasjon } from "./KiSjekkinformasjon";
 import {
+    kreverBekreftelse,
     lagreLikevelId,
     MAKS_ANTALL_TEGN_I_MÅL,
     Sjekk,
 } from "./målskjema";
 import {
+    BekreftPersonopplysninger,
     Personopplysningsadvarsel,
     Sjekkfeil,
 } from "./Personopplysningsadvarsel";
@@ -24,7 +27,9 @@ export function NyttSamarbeidsmålSkjema({
     tekst,
     feil,
     sjekk,
+    bekreftet,
     onEndre,
+    onBekreft,
     onLagre,
     onLagreLikevel,
 }: {
@@ -33,12 +38,16 @@ export function NyttSamarbeidsmålSkjema({
     tekst: string;
     feil?: string;
     sjekk?: Sjekk;
+    bekreftet: boolean;
     onEndre: (tekst: string) => void;
+    onBekreft: (bekreftet: boolean) => void;
     onLagre: () => void;
     onLagreLikevel: () => void;
 }) {
     const overskriftId = `${feltId}-overskrift`;
+    const kiInformasjonId = `${feltId}-ki-informasjon`;
     const sjekker = sjekk?.status === "sjekker";
+    const visLagreLikevel = kreverBekreftelse(sjekk);
     return (
         <Box
             background="neutral-soft"
@@ -57,6 +66,7 @@ export function NyttSamarbeidsmålSkjema({
                     id={feltId}
                     label="Legg til mål"
                     description="Husk ingen personopplysninger."
+                    aria-describedby={kiInformasjonId}
                     maxLength={MAKS_ANTALL_TEGN_I_MÅL}
                     value={tekst}
                     error={feil}
@@ -67,8 +77,15 @@ export function NyttSamarbeidsmålSkjema({
                     <Personopplysningsadvarsel resultat={sjekk.resultat} />
                 )}
                 {sjekk?.status === "feilet" && <Sjekkfeil />}
-                <HStack gap="space-8" wrap>
-                    {sjekk?.status !== "funn" && (
+                {visLagreLikevel && (
+                    <BekreftPersonopplysninger
+                        feltId={feltId}
+                        bekreftet={bekreftet}
+                        onBekreft={onBekreft}
+                    />
+                )}
+                <HStack gap="space-8" align="center" wrap>
+                    {!visLagreLikevel && (
                         <Button
                             type="button"
                             onClick={onLagre}
@@ -78,22 +95,18 @@ export function NyttSamarbeidsmålSkjema({
                             Lagre
                         </Button>
                     )}
-                    {(sjekk?.status === "funn" ||
-                        sjekk?.status === "feilet") && (
+                    {visLagreLikevel && (
                         <Button
                             id={lagreLikevelId(feltId)}
                             type="button"
-                            variant={
-                                sjekk.status === "funn"
-                                    ? "primary"
-                                    : "secondary"
-                            }
+                            disabled={!bekreftet}
                             onClick={onLagreLikevel}
                             aria-describedby={overskriftId}
                         >
                             Lagre likevel
                         </Button>
                     )}
+                    <KiSjekkinformasjon id={kiInformasjonId} />
                 </HStack>
             </VStack>
         </Box>

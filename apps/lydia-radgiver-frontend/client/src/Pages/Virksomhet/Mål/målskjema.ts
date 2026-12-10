@@ -272,13 +272,16 @@ export const kiAdvarsel = (sjekk?: Sjekk) =>
         ? { lagretMedKiAdvarsel: true, funn: sjekk.resultat }
         : { lagretMedKiAdvarsel: false, funn: undefined };
 
+export const kreverBekreftelse = (sjekk?: Sjekk) =>
+    sjekk?.status === "funn" || sjekk?.status === "feilet";
+
 export const ulagretSamarbeidsmålfeil = (sjekk?: Sjekk) =>
-    sjekk?.status === "funn"
+    kreverBekreftelse(sjekk)
         ? FEILMELDINGER.ulagretSamarbeidsmålMedPersonopplysninger
         : FEILMELDINGER.ulagretSamarbeidsmål;
 
 export const ulagretSamarbeidskortfeil = (sjekk?: Sjekk) =>
-    sjekk?.status === "funn"
+    kreverBekreftelse(sjekk)
         ? FEILMELDINGER.ulagretEndringSamarbeidsmålMedPersonopplysninger
         : FEILMELDINGER.ulagretEndringSamarbeidsmål;
 
@@ -325,6 +328,8 @@ export const samarbeidsmålFeltId = (idPrefiks: string, nøkkel: string) =>
     `${idPrefiks}-samarbeidsmal-${nøkkel}`;
 
 export const lagreLikevelId = (feltId: string) => `${feltId}-lagre-likevel`;
+export const bekreftPersonopplysningerId = (feltId: string) =>
+    `${feltId}-bekreft-personopplysninger`;
 
 export const redigerKnappId = (prefiks: string) => `${prefiks}-rediger`;
 
