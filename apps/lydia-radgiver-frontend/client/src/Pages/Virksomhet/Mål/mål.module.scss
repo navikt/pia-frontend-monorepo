@@ -1,52 +1,57 @@
 .kortliste {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .maalkortinnhold {
-    height: 100%;
+  height: 100%;
 }
 
 .maalkortknapper {
-    margin-top: auto;
+  margin-top: auto;
 }
 
 .maalverdikolonne {
-    flex: 1 1 0;
-    min-width: min-content;
+  flex: 1 1 0;
+  min-width: min-content;
 }
 
 .naavaerende {
-    color: var(--ax-text-accent-subtle);
-    font-weight: var(--ax-font-weight-bold);
+  color: var(--ax-text-accent-subtle);
+  font-weight: var(--ax-font-weight-bold);
 }
 
 .maalverdi {
-    color: var(--ax-text-success-subtle);
-    font-weight: var(--ax-font-weight-bold);
+  color: var(--ax-text-success-subtle);
+  font-weight: var(--ax-font-weight-bold);
 }
 
 .samarbeidsmaal {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 // Aksel legger innholdet i headeren i en div ved siden av chevron-knappen.
 .maaltypeheader > div:first-child {
-    flex-grow: 1;
+  flex-grow: 1;
 }
 
 // Hele headeren er klikkbar via ::after på chevron-knappen (z-index 1).
 // Knappen løftes over, så den får klikk og synlig fokus. Se Behovsvurdering.
 .headerknapp {
-    position: relative;
-    z-index: 2;
-    // Like høy som chevron-knappen, så knappen sentreres mot den.
-    min-height: 3rem;
-    display: flex;
-    align-items: center;
+  position: relative;
+  z-index: 2;
+  // Like høy som chevron-knappen, så knappen sentreres mot den.
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
 }
+
+.noWrap {
+  text-wrap: nowrap;
+}
+
 .bekreftelse:focus-within:not(:has(:focus-visible))::after {
-    content: none;
+  content: none;
 }
