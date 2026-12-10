@@ -4,6 +4,7 @@ import {
     ExpansionCard,
     Heading,
     HStack,
+    Tooltip,
     VStack,
 } from "@navikt/ds-react";
 import { PencilIcon, PlusIcon } from "@navikt/aksel-icons";
@@ -61,18 +62,23 @@ export function Måltypekort({
                     </div>
                     {onÅpneDialog && harMål && (
                         <div className={styles.headerknapp}>
-                            <Button
-                                data-color="accent"
-                                variant="primary"
-                                size="small"
-                                icon={<PencilIcon aria-hidden />}
-                                onClick={onÅpneDialog}
-                                disabled={deaktivert}
-                                aria-haspopup="dialog"
-                                aria-describedby={tittelId}
+                            <MålknappMedTooltip
+                                deaktivert={deaktivert}
+                                forklaring={`Du må være eier eller følger for å redigere ${tittel.toLowerCase()}`}
                             >
-                                Rediger
-                            </Button>
+                                <Button
+                                    data-color="accent"
+                                    variant="primary"
+                                    size="small"
+                                    icon={<PencilIcon aria-hidden />}
+                                    onClick={onÅpneDialog}
+                                    disabled={deaktivert}
+                                    aria-haspopup="dialog"
+                                    aria-describedby={tittelId}
+                                >
+                                    Rediger
+                                </Button>
+                            </MålknappMedTooltip>
                         </div>
                     )}
                 </HStack>
@@ -81,18 +87,45 @@ export function Måltypekort({
                 {harMål
                     ? children
                     : onÅpneDialog && (
-                          <Button
-                              data-color="accent"
-                              variant="primary"
-                              icon={<PlusIcon aria-hidden />}
-                              onClick={onÅpneDialog}
-                              disabled={deaktivert}
-                              aria-haspopup="dialog"
+                          <MålknappMedTooltip
+                              deaktivert={deaktivert}
+                              forklaring={`Du må være eier eller følger for å opprette ${tittel.toLowerCase()}`}
                           >
-                              {leggTilTekst}
-                          </Button>
+                              <Button
+                                  data-color="accent"
+                                  variant="primary"
+                                  icon={<PlusIcon aria-hidden />}
+                                  onClick={onÅpneDialog}
+                                  disabled={deaktivert}
+                                  aria-haspopup="dialog"
+                              >
+                                  {leggTilTekst}
+                              </Button>
+                          </MålknappMedTooltip>
                       )}
             </ExpansionCard.Content>
         </ExpansionCard>
+    );
+}
+
+function MålknappMedTooltip({
+    deaktivert,
+    forklaring,
+    children,
+}: {
+    deaktivert: boolean;
+    forklaring: string;
+    children: React.ReactElement;
+}) {
+    if (!deaktivert) {
+        return children;
+    }
+
+    return (
+        <Tooltip content={forklaring}>
+            <span className={styles.maalknappTooltip} role="group" tabIndex={0}>
+                {children}
+            </span>
+        </Tooltip>
     );
 }
