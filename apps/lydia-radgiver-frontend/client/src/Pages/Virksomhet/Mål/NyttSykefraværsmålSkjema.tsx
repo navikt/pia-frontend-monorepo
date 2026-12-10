@@ -23,6 +23,7 @@ export function NyttSykefraværsmålSkjema({
     utkast,
     oppdater,
     idPrefiks,
+    nyttSkjemaId,
     ulagretFeil,
     onLagre,
 }: {
@@ -30,6 +31,7 @@ export function NyttSykefraværsmålSkjema({
     utkast: Sykefraværsmålutkast;
     oppdater: (endring: Partial<Sykefraværsmålutkast>) => void;
     idPrefiks: string;
+    nyttSkjemaId: string;
     ulagretFeil?: string;
     onLagre: (mål: Sykefraværsmål) => void;
 }) {
@@ -64,7 +66,7 @@ export function NyttSykefraværsmålSkjema({
             borderRadius="12"
             padding={{ xs: "space-16", md: "space-24" }}
         >
-            <form onSubmit={send} noValidate>
+            <form id={nyttSkjemaId} onSubmit={send} noValidate>
                 <VStack gap="space-16">
                     <Heading level="2" size="small" id={overskriftId}>
                         <BodyShort as="span" visuallyHidden>
@@ -84,11 +86,12 @@ export function NyttSykefraværsmålSkjema({
                         idPrefiks={idPrefiks}
                         opptatte={opptatte}
                     />
-                    <div>
+                    {/* <div>
                         <Button type="submit" aria-describedby={overskriftId}>
                             Lagre
                         </Button>
                     </div>
+                    */}
                     {ulagretFeil && <ErrorMessage>{ulagretFeil}</ErrorMessage>}
                 </VStack>
             </form>

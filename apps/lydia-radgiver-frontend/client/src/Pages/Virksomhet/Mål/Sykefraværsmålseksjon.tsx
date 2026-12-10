@@ -1,5 +1,5 @@
 import React from "react";
-import { BodyShort, Box, Heading, HGrid, VStack } from "@navikt/ds-react";
+import { BodyShort, Box, Heading, HGrid, VStack, Button } from "@navikt/ds-react";
 import { Feiloppsummering } from "./Feiloppsummering";
 import { MålDialog } from "./MålDialog";
 import { Lagringsfeil } from "./Lagringsfeil";
@@ -8,6 +8,7 @@ import {
     FELTREKKEFØLGE,
     harInnholdISykefraværsutkast,
     lagIdPrefiks,
+    ledigeTyper,
     nyttSykefraværsmålPrefiks,
     oppdaterSykefraværsmålIListe,
     opptatteTyper,
@@ -40,6 +41,7 @@ export function Sykefraværsmålseksjon({
 }) {
     const idPrefiks = lagIdPrefiks(React.useId());
     const nyttSykefraværsprefiks = nyttSykefraværsmålPrefiks(idPrefiks);
+    const nyttSkjemaId = `${nyttSykefraværsprefiks}-form`;
     const sykefraværsmålListeRef = React.useRef<HTMLHeadingElement>(null);
 
     const [sykefraværsmål, setSykefraværsmål] = React.useState<
@@ -239,7 +241,7 @@ export function Sykefraværsmålseksjon({
                 : {},
         ulagretFeil: ulagretFeil.sykefraværskort,
     };
-
+    const harLedigMåltype = ledigeTyper(opptatteTyper(sykefraværsmål)).length > 0;
     return (
         <MålDialog
             tittel="Mål for sykefraværet"
@@ -247,6 +249,17 @@ export function Sykefraværsmålseksjon({
             open={open}
             onOpenChange={onOpenChange}
             onLukk={lukk}
+            footerHandling={
+                harLedigMåltype ? (
+                    <Button
+                    type="submit"
+                    form={nyttSkjemaId}
+                    aria-describedby={`${nyttSykefraværsprefiks}-overskrift`}
+                    >
+                        Lagre
+                    </Button>
+                ) : null
+            }
         >
             <Feiloppsummering feil={feillenker} fokusteller={fokusteller} />
             <VStack gap="space-16">
@@ -254,6 +267,7 @@ export function Sykefraværsmålseksjon({
                     key={nyttUtkast.id}
                     opptatte={opptatteTyper(sykefraværsmål)}
                     utkast={nyttUtkast}
+                    nyttSkjemaId={nyttSkjemaId}
                     oppdater={(endring) => {
                         setNyttUtkast((forrige) => ({
                             ...forrige,

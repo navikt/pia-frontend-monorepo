@@ -8,6 +8,7 @@ export function MålDialog({
     open,
     onOpenChange,
     onLukk,
+    footerHandling,
     children,
 }: {
     tittel: string;
@@ -15,6 +16,7 @@ export function MålDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onLukk: () => void;
+    footerHandling?: React.ReactNode,
     children: React.ReactNode;
 }) {
     return (
@@ -31,8 +33,9 @@ export function MålDialog({
                         variant="secondary"
                         onClick={onLukk}
                     >
-                        Lukk
+                        Avbryt
                     </Button>
+                    {footerHandling}
                 </Dialog.Footer>
             </Dialog.Popup>
         </Dialog>
