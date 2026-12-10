@@ -47,3 +47,6 @@
     display: flex;
     align-items: center;
 }
+.bekreftelse:focus-within:not(:has(:focus-visible))::after {
+    content: none;
+}

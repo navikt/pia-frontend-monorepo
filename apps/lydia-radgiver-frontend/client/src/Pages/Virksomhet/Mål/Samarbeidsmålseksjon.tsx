@@ -5,7 +5,6 @@ import { Feiloppsummering } from "./Feiloppsummering";
 import { Lagringsfeil } from "./Lagringsfeil";
 import { MålDialog } from "./MålDialog";
 import {
-    bekreftPersonopplysningerId,
     FEILMELDINGER,
     kiAdvarsel,
     lagIdPrefiks,
@@ -200,9 +199,7 @@ export function Samarbeidsmålseksjon({
                 setSamarbeidskort((k) => k && { ...k, sjekk });
                 if (sjekk) {
                     setFokusmål({
-                        id: bekreftPersonopplysningerId(
-                            samarbeidsmålFeltId(idPrefiks, nøkkel),
-                        ),
+                        id: samarbeidsmålFeltId(idPrefiks, nøkkel),
                     });
                     return;
                 }
@@ -234,9 +231,7 @@ export function Samarbeidsmålseksjon({
             const sjekk = await sjekkTekst(iaSak, tekst);
             setNyttSjekk(sjekk);
             if (sjekk) {
-                setFokusmål({
-                    id: bekreftPersonopplysningerId(nyttSamarbeidsmålId),
-                });
+                setFokusmål({ id: nyttSamarbeidsmålId });
                 return;
             }
         }

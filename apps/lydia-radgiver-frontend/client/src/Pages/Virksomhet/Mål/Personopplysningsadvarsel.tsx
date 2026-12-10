@@ -1,6 +1,7 @@
 import { Checkbox, LocalAlert } from "@navikt/ds-react";
 import { PersonopplysningssjekkResultat } from "../../../api/lydia-api/personopplysningssjekk";
 import { bekreftPersonopplysningerId } from "./målskjema";
+import styles from "./mål.module.scss";
 
 export function Personopplysningsadvarsel({
     resultat,
@@ -34,6 +35,7 @@ export function BekreftPersonopplysninger({
     return (
         <Checkbox
             id={bekreftPersonopplysningerId(feltId)}
+            className={styles.bekreftelse}
             checked={bekreftet}
             onChange={(e) => onBekreft(e.target.checked)}
             size="small"

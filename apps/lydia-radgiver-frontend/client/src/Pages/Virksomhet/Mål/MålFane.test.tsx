@@ -409,7 +409,7 @@ describe("MålFane", () => {
             name: "Lagre likevel",
             description: "Legg til nytt Mål for samarbeidet",
         });
-        expect(bekreftelse).toHaveFocus();
+        expect(within(dialog).getByLabelText("Legg til mål")).toHaveFocus();
         expect(bekreftelse).not.toBeChecked();
         expect(lagreLikevel).toBeDisabled();
         fireEvent.click(lagreLikevel);
@@ -492,7 +492,7 @@ describe("MålFane", () => {
         const lagreLikevel = within(dialog).getByRole("button", {
             name: "Lagre likevel",
         });
-        expect(bekreftelse).toHaveFocus();
+        expect(within(dialog).getByLabelText("Legg til mål")).toHaveFocus();
         expect(lagreLikevel).toBeDisabled();
         fireEvent.click(lagreLikevel);
         expect(lagreKall).toHaveLength(0);
@@ -687,7 +687,7 @@ describe("MålFane", () => {
         const bekreftelse = within(kort).getByRole("checkbox", {
             name: BEKREFTELSE,
         });
-        expect(bekreftelse).toHaveFocus();
+        expect(felt).toHaveFocus();
         expect(
             within(kort).getByRole("button", { name: "Lagre likevel" }),
         ).toBeDisabled();
