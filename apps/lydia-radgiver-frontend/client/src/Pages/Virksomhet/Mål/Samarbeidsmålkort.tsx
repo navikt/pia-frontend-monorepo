@@ -7,6 +7,7 @@ import {
 } from "@navikt/ds-react";
 import { PersonopplysningssjekkResultat } from "../../../api/lydia-api/personopplysningssjekk";
 import {
+    kreverBekreftelse,
     lagreLikevelId,
     MAKS_ANTALL_TEGN_I_MÅL,
     redigerKnappId,
@@ -14,6 +15,7 @@ import {
 } from "./målskjema";
 import { Målkortknapper, Målkortramme } from "./Målkort";
 import {
+    BekreftPersonopplysninger,
     Personopplysningsadvarsel,
     Sjekkfeil,
 } from "./Personopplysningsadvarsel";
@@ -38,7 +40,9 @@ export function Samarbeidsmålkort({
         tekst: string;
         feil?: string;
         sjekk?: Sjekk;
+        bekreftet: boolean;
         onEndre: (tekst: string) => void;
+        onBekreft: (bekreftet: boolean) => void;
         onLagre: () => void;
         onLagreLikevel: () => void;
         onAvbryt: () => void;
@@ -48,6 +52,7 @@ export function Samarbeidsmålkort({
     if (redigering) {
         const { sjekk } = redigering;
         const sjekker = sjekk?.status === "sjekker";
+        const visLagreLikevel = kreverBekreftelse(sjekk);
         return (
             <Målkortramme>
                 <Textarea
@@ -70,8 +75,15 @@ export function Samarbeidsmålkort({
                         <Personopplysningsadvarsel resultat={funn} />
                     )
                 )}
+                {visLagreLikevel && (
+                    <BekreftPersonopplysninger
+                        feltId={feltId}
+                        bekreftet={redigering.bekreftet}
+                        onBekreft={redigering.onBekreft}
+                    />
+                )}
                 <HStack gap="space-8" wrap>
-                    {sjekk?.status !== "funn" && (
+                    {!visLagreLikevel && (
                         <Button
                             type="button"
                             size="small"
@@ -81,16 +93,11 @@ export function Samarbeidsmålkort({
                             Lagre
                         </Button>
                     )}
-                    {(sjekk?.status === "funn" ||
-                        sjekk?.status === "feilet") && (
+                    {visLagreLikevel && (
                         <Button
                             id={lagreLikevelId(feltId)}
                             type="button"
-                            variant={
-                                sjekk.status === "funn"
-                                    ? "primary"
-                                    : "secondary"
-                            }
+                            disabled={!redigering.bekreftet}
                             size="small"
                             onClick={redigering.onLagreLikevel}
                         >

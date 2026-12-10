@@ -225,6 +225,8 @@ const leggTilSamarbeidsmål = async (dialog: HTMLElement, tekst: string) => {
 };
 
 const KORT_ADVARSEL = "Teksten kan inneholde personopplysninger";
+const BEKREFTELSE =
+    "Jeg bekrefter at teksten ikke inneholder personopplysninger.";
 
 describe("MålFane", () => {
     beforeAll(() => {
@@ -393,19 +395,25 @@ describe("MålFane", () => {
                 description: "Legg til nytt Mål for samarbeidet",
             }),
         ).not.toBeInTheDocument();
-        expect(
-            within(dialog).getByRole("button", {
-                name: "Lagre likevel",
-                description: "Legg til nytt Mål for samarbeidet",
-            }),
-        ).toHaveFocus();
+        const bekreftelse = within(dialog).getByRole("checkbox", {
+            name: BEKREFTELSE,
+        });
+        const lagreLikevel = within(dialog).getByRole("button", {
+            name: "Lagre likevel",
+            description: "Legg til nytt Mål for samarbeidet",
+        });
+        expect(bekreftelse).toHaveFocus();
+        expect(bekreftelse).not.toBeChecked();
+        expect(lagreLikevel).toBeDisabled();
+        fireEvent.click(lagreLikevel);
+        expect(lagreKall).toHaveLength(0);
 
-        fireEvent.click(
-            within(dialog).getByRole("button", {
-                name: "Lagre likevel",
-                description: "Legg til nytt Mål for samarbeidet",
-            }),
-        );
+        fireEvent.click(bekreftelse);
+        expect(lagreLikevel).toBeEnabled();
+        fireEvent.click(bekreftelse);
+        expect(lagreLikevel).toBeDisabled();
+        fireEvent.click(bekreftelse);
+        fireEvent.click(lagreLikevel);
 
         await waitFor(() =>
             expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue(
@@ -439,6 +447,9 @@ describe("MålFane", () => {
         expect(
             within(kort).getByText(/kan gjøre en person gjenkjennelig/),
         ).toBeInTheDocument();
+        expect(
+            within(kort).queryByRole("checkbox", { name: BEKREFTELSE }),
+        ).not.toBeInTheDocument();
         fireEvent.change(within(kort).getByLabelText("Endre mål"), {
             target: { value: "Ola skal tilbake i jobb snart" },
         });
@@ -451,7 +462,7 @@ describe("MålFane", () => {
         expect(lagreKall).toHaveLength(1);
     });
 
-    test("tilbyr Lagre likevel når sjekken av et nytt samarbeidsmål feiler", async () => {
+    test("krever bekreftelse for Lagre likevel når sjekken av et nytt samarbeidsmål feiler", async () => {
         sjekk.mockRejectedValue(new Error("Nede"));
         const dialog = await åpneSamarbeidsdialog();
 
@@ -463,15 +474,25 @@ describe("MålFane", () => {
             }),
         ).toBeInTheDocument();
         expect(
-            within(dialog).getByRole("button", {
+            within(dialog).queryByRole("button", {
                 name: "Lagre",
                 description: "Legg til nytt Mål for samarbeidet",
             }),
-        ).toBeInTheDocument();
+        ).not.toBeInTheDocument();
+        const bekreftelse = within(dialog).getByRole("checkbox", {
+            name: BEKREFTELSE,
+        });
+        const lagreLikevel = within(dialog).getByRole("button", {
+            name: "Lagre likevel",
+        });
+        expect(bekreftelse).toHaveFocus();
+        expect(lagreLikevel).toBeDisabled();
+        fireEvent.click(lagreLikevel);
+        expect(lagreKall).toHaveLength(0);
 
-        fireEvent.click(
-            within(dialog).getByRole("button", { name: "Lagre likevel" }),
-        );
+        fireEvent.click(bekreftelse);
+        expect(lagreLikevel).toBeEnabled();
+        fireEvent.click(lagreLikevel);
 
         await waitFor(() =>
             expect(lagreKall).toEqual([
@@ -656,13 +677,32 @@ describe("MålFane", () => {
         expect(
             within(kort).queryByRole("button", { name: "Lagre" }),
         ).not.toBeInTheDocument();
+        const bekreftelse = within(kort).getByRole("checkbox", {
+            name: BEKREFTELSE,
+        });
+        expect(bekreftelse).toHaveFocus();
         expect(
             within(kort).getByRole("button", { name: "Lagre likevel" }),
-        ).toHaveFocus();
+        ).toBeDisabled();
+        fireEvent.click(bekreftelse);
 
-        fireEvent.click(
-            within(kort).getByRole("button", { name: "Lagre likevel" }),
-        );
+        fireEvent.change(felt, { target: { value: "Ring 23456789" } });
+        expect(
+            within(kort).queryByRole("checkbox", { name: BEKREFTELSE }),
+        ).not.toBeInTheDocument();
+        fireEvent.click(within(kort).getByRole("button", { name: "Lagre" }));
+
+        const nyBekreftelse = await within(kort).findByRole("checkbox", {
+            name: BEKREFTELSE,
+        });
+        const lagreLikevel = within(kort).getByRole("button", {
+            name: "Lagre likevel",
+        });
+        expect(nyBekreftelse).not.toBeChecked();
+        expect(lagreLikevel).toBeDisabled();
+        fireEvent.click(nyBekreftelse);
+        expect(lagreLikevel).toBeEnabled();
+        fireEvent.click(lagreLikevel);
 
         await waitFor(() =>
             expect(
@@ -671,8 +711,50 @@ describe("MålFane", () => {
         );
         expect(within(dialog).getByText(KORT_ADVARSEL)).toBeInTheDocument();
         expect(lagreKall[0].samarbeidsmål).toEqual([
-            { id: 7, mål: "Ring 12345678", lagretMedKiAdvarsel: true },
+            { id: 7, mål: "Ring 23456789", lagretMedKiAdvarsel: true },
         ]);
+    });
+
+    test("krever bekreftelse for Lagre likevel når sjekken av et redigert samarbeidsmål feiler", async () => {
+        sjekk.mockRejectedValue(new Error("Nede"));
+        lagret = {
+            sykefraværsmål: [],
+            samarbeidsmål: [
+                { id: 7, mål: "Bedre dialog", lagretMedKiAdvarsel: false },
+            ],
+        };
+        const dialog = await redigerSamarbeidsmål();
+
+        fireEvent.click(
+            within(dialog).getByRole("button", {
+                name: "Rediger",
+                description: "Bedre dialog",
+            }),
+        );
+        const felt = within(dialog).getByLabelText("Endre mål");
+        const kort = kortMedFelt(felt);
+        fireEvent.change(felt, { target: { value: "Færre fravær" } });
+        fireEvent.click(within(kort).getByRole("button", { name: "Lagre" }));
+
+        const bekreftelse = await within(kort).findByRole("checkbox", {
+            name: BEKREFTELSE,
+        });
+        expect(
+            within(kort).queryByRole("button", { name: "Lagre" }),
+        ).not.toBeInTheDocument();
+        const lagreLikevel = within(kort).getByRole("button", {
+            name: "Lagre likevel",
+        });
+        expect(lagreLikevel).toBeDisabled();
+        fireEvent.click(bekreftelse);
+        expect(lagreLikevel).toBeEnabled();
+        fireEvent.click(lagreLikevel);
+
+        await waitFor(() =>
+            expect(lagreKall[0]?.samarbeidsmål).toEqual([
+                { id: 7, mål: "Færre fravær", lagretMedKiAdvarsel: false },
+            ]),
+        );
     });
 
     test("Lukk stopper når et samarbeidsmål er under redigering", async () => {

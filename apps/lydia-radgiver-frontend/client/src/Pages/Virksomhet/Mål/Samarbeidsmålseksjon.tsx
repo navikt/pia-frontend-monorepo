@@ -5,10 +5,10 @@ import { Feiloppsummering } from "./Feiloppsummering";
 import { Lagringsfeil } from "./Lagringsfeil";
 import { MålDialog } from "./MålDialog";
 import {
+    bekreftPersonopplysningerId,
     FEILMELDINGER,
     kiAdvarsel,
     lagIdPrefiks,
-    lagreLikevelId,
     nyttSamarbeidsmålFeltId,
     oppdaterSamarbeidsmålutkast,
     redigerKnappId,
@@ -53,6 +53,7 @@ export function Samarbeidsmålseksjon({
     const [nyttSamarbeidsmålfeil, setNyttSamarbeidsmålfeil] =
         React.useState<string>();
     const [nyttSjekk, setNyttSjekk] = React.useState<Sjekk>();
+    const [nyttBekreftet, setNyttBekreftet] = React.useState(false);
     const [ulagretNyttSamarbeidsmål, setUlagretNyttSamarbeidsmål] =
         React.useState(false);
     const [samarbeidskort, setSamarbeidskort] = React.useState<{
@@ -60,6 +61,7 @@ export function Samarbeidsmålseksjon({
         tekst: string;
         feil?: string;
         sjekk?: Sjekk;
+        bekreftet: boolean;
         ulagret: boolean;
     }>();
 
@@ -136,7 +138,12 @@ export function Samarbeidsmålseksjon({
     const startSamarbeidsredigering = (nøkkel: string) => {
         const mål = samarbeidsmål.find((m) => m.nøkkel === nøkkel);
         if (!mål) return;
-        setSamarbeidskort({ nøkkel, tekst: mål.mål, ulagret: false });
+        setSamarbeidskort({
+            nøkkel,
+            tekst: mål.mål,
+            bekreftet: false,
+            ulagret: false,
+        });
         setFokusmål({ id: samarbeidsmålFeltId(idPrefiks, nøkkel) });
     };
 
@@ -155,15 +162,20 @@ export function Samarbeidsmålseksjon({
                     tekst,
                     feil: undefined,
                     sjekk: undefined,
+                    bekreftet: false,
                     ulagret: false,
                 },
         );
+
+    const bekreftSamarbeidskort = (bekreftet: boolean) =>
+        setSamarbeidskort((k) => k && { ...k, bekreftet });
 
     const lagreRedigertSamarbeidsmål = async (
         nøkkel: string,
         likevel = false,
     ) => {
         if (!samarbeidskort) return;
+        if (likevel && !samarbeidskort.bekreftet) return;
         const tekst = samarbeidskort.tekst.trim();
         if (tekst === "") {
             setSamarbeidskort(
@@ -186,14 +198,14 @@ export function Samarbeidsmålseksjon({
                 );
                 const sjekk = await sjekkTekst(iaSak, tekst);
                 setSamarbeidskort((k) => k && { ...k, sjekk });
-                if (sjekk?.status === "funn") {
+                if (sjekk) {
                     setFokusmål({
-                        id: lagreLikevelId(
+                        id: bekreftPersonopplysningerId(
                             samarbeidsmålFeltId(idPrefiks, nøkkel),
                         ),
                     });
+                    return;
                 }
-                if (sjekk) return;
             }
             const advarsel = kiAdvarsel(
                 likevel ? samarbeidskort.sjekk : undefined,
@@ -210,6 +222,7 @@ export function Samarbeidsmålseksjon({
     };
 
     const leggTilSamarbeidsmål = async (likevel = false) => {
+        if (likevel && !nyttBekreftet) return;
         const tekst = nyttSamarbeidsmål.trim();
         if (tekst === "") {
             setNyttSamarbeidsmålfeil(FEILMELDINGER.tomtSamarbeidsmål);
@@ -220,10 +233,12 @@ export function Samarbeidsmålseksjon({
             setNyttSjekk({ status: "sjekker" });
             const sjekk = await sjekkTekst(iaSak, tekst);
             setNyttSjekk(sjekk);
-            if (sjekk?.status === "funn") {
-                setFokusmål({ id: lagreLikevelId(nyttSamarbeidsmålId) });
+            if (sjekk) {
+                setFokusmål({
+                    id: bekreftPersonopplysningerId(nyttSamarbeidsmålId),
+                });
+                return;
             }
-            if (sjekk) return;
         }
         const lagret = await lagreSamarbeidsmål([
             ...samarbeidsmål,
@@ -237,6 +252,7 @@ export function Samarbeidsmålseksjon({
         setStatusmelding("Lagret");
         setNyttSamarbeidsmål("");
         setNyttSjekk(undefined);
+        setNyttBekreftet(false);
         setNyttSamarbeidsmålfeil(undefined);
         setUlagretNyttSamarbeidsmål(false);
     };
@@ -258,6 +274,7 @@ export function Samarbeidsmålseksjon({
         tekst: samarbeidskort.tekst,
         feil: ulagretFeil.samarbeidskort ?? samarbeidskort.feil,
         sjekk: samarbeidskort.sjekk,
+        bekreftet: samarbeidskort.bekreftet,
     };
 
     return (
@@ -276,12 +293,15 @@ export function Samarbeidsmålseksjon({
                     tekst={nyttSamarbeidsmål}
                     feil={ulagretFeil.nyttSamarbeidsmål ?? nyttSamarbeidsmålfeil}
                     sjekk={nyttSjekk}
+                    bekreftet={nyttBekreftet}
                     onEndre={(tekst) => {
                         setNyttSamarbeidsmål(tekst);
                         setNyttSamarbeidsmålfeil(undefined);
                         setNyttSjekk(undefined);
+                        setNyttBekreftet(false);
                         setUlagretNyttSamarbeidsmål(false);
                     }}
+                    onBekreft={setNyttBekreftet}
                     onLagre={() => leggTilSamarbeidsmål()}
                     onLagreLikevel={() => leggTilSamarbeidsmål(true)}
                 />
@@ -327,6 +347,8 @@ export function Samarbeidsmålseksjon({
                                                       ...kort,
                                                       onEndre:
                                                           endreSamarbeidskort,
+                                                      onBekreft:
+                                                          bekreftSamarbeidskort,
                                                       onLagre: () =>
                                                           lagreRedigertSamarbeidsmål(
                                                               m.nøkkel,
