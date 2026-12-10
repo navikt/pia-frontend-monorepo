@@ -53,9 +53,11 @@ export function Måltypekort({
                         <ExpansionCard.Title as="h3" size="small" id={tittelId}>
                             {tittel}
                         </ExpansionCard.Title>
-                        <ExpansionCard.Description>
-                            {beskrivelse}
-                        </ExpansionCard.Description>
+                        {!harMål && (
+                            <ExpansionCard.Description>
+                                {beskrivelse}
+                            </ExpansionCard.Description>
+                        )}
                     </div>
                     {onÅpneDialog && harMål && (
                         <div className={styles.headerknapp}>
