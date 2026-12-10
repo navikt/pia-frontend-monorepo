@@ -96,8 +96,6 @@ export default function Aktivitetsplan({
                                 valueMax={totaltAntallMøter}
                                 size="small"
                                 aria-labelledby="progress-bar-label-small"
-                                data-color={"brand-beige"}
-                                className={styles.tidslinje}
                             />
                             <HStack justify={"space-between"}>
                                 <p>{lokalDato(førsteMøte.møteStart)}</p>
