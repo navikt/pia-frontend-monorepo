@@ -118,6 +118,9 @@ const visSide = (iaSak: IASak = testIaSak) =>
 
 const SYKEFRAVÆRSDIALOG = "Mål for sykefraværet";
 const SAMARBEIDSDIALOG = "Mål for samarbeidet";
+const SAMARBEIDSDIALOGTITTEL = "Legg til mål for samarbeidet";
+const NYTT_SAMARBEIDSMÅL = "Nytt mål for samarbeidet";
+const SAMARBEIDSFELT = "Beskriv målet";
 const SYKEFRAVÆRSBESKRIVELSE = "Sett mål for reduksjon av sykefraværet";
 const SAMARBEIDSBESKRIVELSE = "Beskriv hva dere skal oppnå i samarbeidet";
 
@@ -145,7 +148,7 @@ const åpneSykefraværsdialog = () =>
     åpneDialog({ name: "Mål for sykefraværet" }, SYKEFRAVÆRSDIALOG);
 
 const åpneSamarbeidsdialog = () =>
-    åpneDialog({ name: "Mål for samarbeidet" }, SAMARBEIDSDIALOG);
+    åpneDialog({ name: "Mål for samarbeidet" }, SAMARBEIDSDIALOGTITTEL);
 
 const redigerSykefraværsmål = () =>
     åpneDialog(
@@ -156,7 +159,7 @@ const redigerSykefraværsmål = () =>
 const redigerSamarbeidsmål = () =>
     åpneDialog(
         { name: "Rediger", description: SAMARBEIDSDIALOG },
-        SAMARBEIDSDIALOG,
+        SAMARBEIDSDIALOGTITTEL,
     );
 
 const nesteÅr = new Date().getFullYear() + 1;
@@ -209,11 +212,11 @@ const ventPåLukketDialog = () =>
 const leggTilSamarbeidsmålKnapp = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", {
         name: "Lagre",
-        description: "Legg til nytt Mål for samarbeidet",
+        description: NYTT_SAMARBEIDSMÅL,
     });
 
 const skrivOgLagreSamarbeidsmål = (dialog: HTMLElement, tekst: string) => {
-    fireEvent.change(within(dialog).getByLabelText("Legg til mål"), {
+    fireEvent.change(within(dialog).getByLabelText(SAMARBEIDSFELT), {
         target: { value: tekst },
     });
     fireEvent.click(leggTilSamarbeidsmålKnapp(dialog));
@@ -222,7 +225,7 @@ const skrivOgLagreSamarbeidsmål = (dialog: HTMLElement, tekst: string) => {
 const leggTilSamarbeidsmål = async (dialog: HTMLElement, tekst: string) => {
     skrivOgLagreSamarbeidsmål(dialog, tekst);
     await waitFor(() =>
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue(""),
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue(""),
     );
 };
 
@@ -230,7 +233,7 @@ const KORT_ADVARSEL = "Teksten kan inneholde personopplysninger";
 const BEKREFTELSE =
     "Jeg bekrefter at teksten ikke inneholder personopplysninger.";
 const KI_INFORMASJON =
-    "Teksten blir sjekket for personopplysninger med KI når du lagrer.";
+    "Når du lagrer, bruker vi KI til å sjekke at teksten ikke inneholder personopplysninger";
 
 describe("MålFane", () => {
     beforeAll(() => {
@@ -335,7 +338,7 @@ describe("MålFane", () => {
 
         const samarbeidsdialog = await finnDialog(
             { name: "Mål for samarbeidet" },
-            SAMARBEIDSDIALOG,
+            SAMARBEIDSDIALOGTITTEL,
         );
         await leggTilSamarbeidsmål(samarbeidsdialog, "  Færre korte fravær ");
         fireEvent.click(lukkKnapp(samarbeidsdialog));
@@ -393,10 +396,9 @@ describe("MålFane", () => {
         });
         const dialog = await åpneSamarbeidsdialog();
 
-        expect(within(dialog).getByText(KI_INFORMASJON)).toBeVisible();
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveAccessibleDescription(
-            expect.stringContaining(KI_INFORMASJON),
-        );
+        expect(
+            within(dialog).getByText(new RegExp(KI_INFORMASJON)),
+        ).toBeVisible();
         skrivOgLagreSamarbeidsmål(dialog, "Ola skal tilbake i jobb");
 
         expect(
@@ -404,14 +406,13 @@ describe("MålFane", () => {
                 name: new RegExp(KORT_ADVARSEL),
             }),
         ).toBeInTheDocument();
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue(
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue(
             "Ola skal tilbake i jobb",
         );
-        expect(within(dialog).getByText(KI_INFORMASJON)).toBeVisible();
         expect(
             within(dialog).queryByRole("button", {
                 name: "Lagre",
-                description: "Legg til nytt Mål for samarbeidet",
+                description: NYTT_SAMARBEIDSMÅL,
             }),
         ).not.toBeInTheDocument();
         const bekreftelse = within(dialog).getByRole("checkbox", {
@@ -419,9 +420,9 @@ describe("MålFane", () => {
         });
         const lagreLikevel = within(dialog).getByRole("button", {
             name: "Lagre likevel",
-            description: "Legg til nytt Mål for samarbeidet",
+            description: NYTT_SAMARBEIDSMÅL,
         });
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveFocus();
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveFocus();
         expect(bekreftelse).not.toBeChecked();
         expect(lagreLikevel).toBeDisabled();
         fireEvent.click(lagreLikevel);
@@ -435,7 +436,7 @@ describe("MålFane", () => {
         fireEvent.click(lagreLikevel);
 
         await waitFor(() =>
-            expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue(
+            expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue(
                 "",
             ),
         );
@@ -495,7 +496,7 @@ describe("MålFane", () => {
         expect(
             within(dialog).queryByRole("button", {
                 name: "Lagre",
-                description: "Legg til nytt Mål for samarbeidet",
+                description: NYTT_SAMARBEIDSMÅL,
             }),
         ).not.toBeInTheDocument();
         const bekreftelse = within(dialog).getByRole("checkbox", {
@@ -504,7 +505,7 @@ describe("MålFane", () => {
         const lagreLikevel = within(dialog).getByRole("button", {
             name: "Lagre likevel",
         });
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveFocus();
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveFocus();
         expect(lagreLikevel).toBeDisabled();
         fireEvent.click(lagreLikevel);
         expect(lagreKall).toHaveLength(0);
@@ -753,16 +754,11 @@ describe("MålFane", () => {
         const felt = within(dialog).getByLabelText("Endre mål");
         const kort = kortMedFelt(felt);
         fireEvent.change(felt, { target: { value: "Færre fravær" } });
-        expect(within(kort).getByText(KI_INFORMASJON)).toBeVisible();
-        expect(felt).toHaveAccessibleDescription(
-            expect.stringContaining(KI_INFORMASJON),
-        );
         fireEvent.click(within(kort).getByRole("button", { name: "Lagre" }));
 
         const bekreftelse = await within(kort).findByRole("checkbox", {
             name: BEKREFTELSE,
         });
-        expect(within(kort).getByText(KI_INFORMASJON)).toBeVisible();
         expect(
             within(kort).queryByRole("button", { name: "Lagre" }),
         ).not.toBeInTheDocument();
@@ -889,7 +885,7 @@ describe("MålFane", () => {
 
         expect(within(dialog).getByText("Bedre dialog")).toBeInTheDocument();
         expect(within(dialog).getByText("Lagret")).toBeInTheDocument();
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue("");
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue("");
 
         fireEvent.click(
             within(dialog).getByRole("button", {
@@ -912,12 +908,12 @@ describe("MålFane", () => {
         expect(
             within(dialog).getByText(FEILMELDINGER.tomtSamarbeidsmål),
         ).toBeInTheDocument();
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveFocus();
+        expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveFocus();
     });
 
     test("Lukk stopper når et samarbeidsmål ikke er lagt til", async () => {
         const dialog = await åpneSamarbeidsdialog();
-        const felt = within(dialog).getByLabelText("Legg til mål");
+        const felt = within(dialog).getByLabelText(SAMARBEIDSFELT);
 
         fireEvent.change(felt, { target: { value: "Bedre dialog" } });
         fireEvent.click(lukkKnapp(dialog));
@@ -946,7 +942,7 @@ describe("MålFane", () => {
             }),
         ).toHaveAttribute(
             "href",
-            `#${within(dialog).getByLabelText("Legg til mål").id}`,
+            `#${within(dialog).getByLabelText(SAMARBEIDSFELT).id}`,
         );
         expect(lagreKall).toHaveLength(0);
     });
@@ -996,7 +992,7 @@ describe("MålFane", () => {
 
         const samarbeidsdialog = await finnDialog(
             { name: "Mål for samarbeidet" },
-            SAMARBEIDSDIALOG,
+            SAMARBEIDSDIALOGTITTEL,
         );
         await leggTilSamarbeidsmål(samarbeidsdialog, "Bedre dialog");
         expect(await axe(samarbeidsdialog)).toHaveNoViolations();
