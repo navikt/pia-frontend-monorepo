@@ -227,6 +227,8 @@ const leggTilSamarbeidsmål = async (dialog: HTMLElement, tekst: string) => {
 const KORT_ADVARSEL = "Teksten kan inneholde personopplysninger";
 const BEKREFTELSE =
     "Jeg bekrefter at teksten ikke inneholder personopplysninger.";
+const KI_INFORMASJON =
+    "Teksten blir sjekket for personopplysninger med KI når du lagrer.";
 
 describe("MålFane", () => {
     beforeAll(() => {
@@ -379,6 +381,10 @@ describe("MålFane", () => {
         });
         const dialog = await åpneSamarbeidsdialog();
 
+        expect(within(dialog).getByText(KI_INFORMASJON)).toBeVisible();
+        expect(within(dialog).getByLabelText("Legg til mål")).toHaveAccessibleDescription(
+            expect.stringContaining(KI_INFORMASJON),
+        );
         skrivOgLagreSamarbeidsmål(dialog, "Ola skal tilbake i jobb");
 
         expect(
@@ -389,6 +395,7 @@ describe("MålFane", () => {
         expect(within(dialog).getByLabelText("Legg til mål")).toHaveValue(
             "Ola skal tilbake i jobb",
         );
+        expect(within(dialog).getByText(KI_INFORMASJON)).toBeVisible();
         expect(
             within(dialog).queryByRole("button", {
                 name: "Lagre",
@@ -734,11 +741,16 @@ describe("MålFane", () => {
         const felt = within(dialog).getByLabelText("Endre mål");
         const kort = kortMedFelt(felt);
         fireEvent.change(felt, { target: { value: "Færre fravær" } });
+        expect(within(kort).getByText(KI_INFORMASJON)).toBeVisible();
+        expect(felt).toHaveAccessibleDescription(
+            expect.stringContaining(KI_INFORMASJON),
+        );
         fireEvent.click(within(kort).getByRole("button", { name: "Lagre" }));
 
         const bekreftelse = await within(kort).findByRole("checkbox", {
             name: BEKREFTELSE,
         });
+        expect(within(kort).getByText(KI_INFORMASJON)).toBeVisible();
         expect(
             within(kort).queryByRole("button", { name: "Lagre" }),
         ).not.toBeInTheDocument();

@@ -8,6 +8,7 @@ import {
     Textarea,
     VStack,
 } from "@navikt/ds-react";
+import { KiSjekkinformasjon } from "./KiSjekkinformasjon";
 import {
     kreverBekreftelse,
     lagreLikevelId,
@@ -44,6 +45,7 @@ export function NyttSamarbeidsmålSkjema({
     onLagreLikevel: () => void;
 }) {
     const overskriftId = `${feltId}-overskrift`;
+    const kiInformasjonId = `${feltId}-ki-informasjon`;
     const sjekker = sjekk?.status === "sjekker";
     const visLagreLikevel = kreverBekreftelse(sjekk);
     return (
@@ -64,6 +66,7 @@ export function NyttSamarbeidsmålSkjema({
                     id={feltId}
                     label="Legg til mål"
                     description="Husk ingen personopplysninger."
+                    aria-describedby={kiInformasjonId}
                     maxLength={MAKS_ANTALL_TEGN_I_MÅL}
                     value={tekst}
                     error={feil}
@@ -81,7 +84,7 @@ export function NyttSamarbeidsmålSkjema({
                         onBekreft={onBekreft}
                     />
                 )}
-                <HStack gap="space-8" wrap>
+                <HStack gap="space-8" align="center" wrap>
                     {!visLagreLikevel && (
                         <Button
                             type="button"
@@ -103,6 +106,7 @@ export function NyttSamarbeidsmålSkjema({
                             Lagre likevel
                         </Button>
                     )}
+                    <KiSjekkinformasjon id={kiInformasjonId} />
                 </HStack>
             </VStack>
         </Box>

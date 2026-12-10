@@ -6,6 +6,7 @@ import {
     Textarea,
 } from "@navikt/ds-react";
 import { PersonopplysningssjekkResultat } from "../../../api/lydia-api/personopplysningssjekk";
+import { KiSjekkinformasjon } from "./KiSjekkinformasjon";
 import {
     kreverBekreftelse,
     lagreLikevelId,
@@ -51,6 +52,7 @@ export function Samarbeidsmålkort({
     const tekstId = `${feltId}-tekst`;
     if (redigering) {
         const { sjekk } = redigering;
+        const kiInformasjonId = `${feltId}-ki-informasjon`;
         const sjekker = sjekk?.status === "sjekker";
         const visLagreLikevel = kreverBekreftelse(sjekk);
         return (
@@ -59,6 +61,7 @@ export function Samarbeidsmålkort({
                     id={feltId}
                     label="Endre mål"
                     description="Husk ingen personopplysninger."
+                    aria-describedby={kiInformasjonId}
                     maxLength={MAKS_ANTALL_TEGN_I_MÅL}
                     value={redigering.tekst}
                     error={redigering.feil}
@@ -82,7 +85,7 @@ export function Samarbeidsmålkort({
                         onBekreft={redigering.onBekreft}
                     />
                 )}
-                <HStack gap="space-8" wrap>
+                <HStack gap="space-8" align="center" wrap>
                     {!visLagreLikevel && (
                         <Button
                             type="button"
@@ -113,6 +116,7 @@ export function Samarbeidsmålkort({
                     >
                         Avbryt
                     </Button>
+                    <KiSjekkinformasjon id={kiInformasjonId} />
                 </HStack>
             </Målkortramme>
         );
