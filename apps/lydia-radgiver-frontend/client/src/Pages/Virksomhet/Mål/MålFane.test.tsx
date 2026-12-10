@@ -118,6 +118,8 @@ const visSide = (iaSak: IASak = testIaSak) =>
 
 const SYKEFRAVÆRSDIALOG = "Mål for sykefraværet";
 const SAMARBEIDSDIALOG = "Mål for samarbeidet";
+const SYKEFRAVÆRSBESKRIVELSE = "Sett mål for reduksjon av sykefraværet";
+const SAMARBEIDSBESKRIVELSE = "Beskriv hva dere skal oppnå i samarbeidet";
 
 const finnDialog = async (
     knapp: { name: string; description?: string },
@@ -260,6 +262,8 @@ describe("MålFane", () => {
         expect(
             screen.getByRole("button", { name: "Mål for samarbeidet" }),
         ).toBeEnabled();
+        expect(screen.getByText(SYKEFRAVÆRSBESKRIVELSE)).toBeVisible();
+        expect(screen.getByText(SAMARBEIDSBESKRIVELSE)).toBeVisible();
         expect(
             screen.queryByRole("button", { name: "Rediger" }),
         ).not.toBeInTheDocument();
@@ -324,6 +328,11 @@ describe("MålFane", () => {
         fireEvent.click(lukkKnapp(sykefraværsdialog));
         await ventPåLukketDialog();
 
+        expect(
+            screen.queryByText(SYKEFRAVÆRSBESKRIVELSE),
+        ).not.toBeInTheDocument();
+        expect(screen.getByText(SAMARBEIDSBESKRIVELSE)).toBeVisible();
+
         const samarbeidsdialog = await finnDialog(
             { name: "Mål for samarbeidet" },
             SAMARBEIDSDIALOG,
@@ -332,6 +341,9 @@ describe("MålFane", () => {
         fireEvent.click(lukkKnapp(samarbeidsdialog));
         await ventPåLukketDialog();
 
+        expect(
+            screen.queryByText(SAMARBEIDSBESKRIVELSE),
+        ).not.toBeInTheDocument();
         expect(sjekk).toHaveBeenCalledWith(
             "123456789",
             "SAK-001",
