@@ -8,10 +8,14 @@ export function Samarbeidsmåloversikt({
     samarbeidsmål,
     onÅpneDialog,
     deaktivert,
+    laster,
+    feilmelding,
 }: {
     samarbeidsmål: Samarbeidsmål[];
     onÅpneDialog?: () => void;
     deaktivert: boolean;
+    laster?: boolean;
+    feilmelding?: string;
 }) {
     return (
         <Måltypekort
@@ -21,6 +25,8 @@ export function Samarbeidsmåloversikt({
             harMål={samarbeidsmål.length > 0}
             onÅpneDialog={onÅpneDialog}
             deaktivert={deaktivert}
+            laster={laster}
+            feilmelding={feilmelding}
         >
             <HGrid
                 as="ul"

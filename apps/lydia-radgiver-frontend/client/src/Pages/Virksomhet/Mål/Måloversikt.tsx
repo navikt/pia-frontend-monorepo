@@ -1,9 +1,11 @@
 import React from "react";
 import {
+    BodyShort,
     Button,
     ExpansionCard,
     Heading,
     HStack,
+    Loader,
     VStack,
 } from "@navikt/ds-react";
 import { PencilIcon, PlusIcon } from "@navikt/aksel-icons";
@@ -22,6 +24,7 @@ export function Måloversikt({ children }: { children: React.ReactNode }) {
 
 // Starter åpent hver gang fanen vises. Uten onÅpneDialog vises ingen knapper.
 // «Rediger» ligger i headeren og vises bare når måltypen har mål.
+// Mens målene lastes eller ikke kunne hentes, vises ingen knapper.
 export function Måltypekort({
     tittel,
     beskrivelse,
@@ -29,6 +32,8 @@ export function Måltypekort({
     harMål,
     onÅpneDialog,
     deaktivert,
+    laster = false,
+    feilmelding,
     children,
 }: {
     tittel: string;
@@ -37,9 +42,12 @@ export function Måltypekort({
     harMål: boolean;
     onÅpneDialog?: () => void;
     deaktivert: boolean;
+    laster?: boolean;
+    feilmelding?: string;
     children: React.ReactNode;
 }) {
     const tittelId = React.useId();
+    const visKnapper = !laster && !feilmelding && onÅpneDialog;
     return (
         <ExpansionCard aria-label={tittel} defaultOpen>
             <ExpansionCard.Header className={styles.maaltypeheader}>
@@ -59,7 +67,7 @@ export function Måltypekort({
                             </ExpansionCard.Description>
                         )}
                     </div>
-                    {onÅpneDialog && harMål && (
+                    {visKnapper && harMål && (
                         <div className={styles.headerknapp}>
                             <Button
                                 data-color="accent"
@@ -78,20 +86,26 @@ export function Måltypekort({
                 </HStack>
             </ExpansionCard.Header>
             <ExpansionCard.Content>
-                {harMål
-                    ? children
-                    : onÅpneDialog && (
-                          <Button
-                              data-color="accent"
-                              variant="primary"
-                              icon={<PlusIcon aria-hidden />}
-                              onClick={onÅpneDialog}
-                              disabled={deaktivert}
-                              aria-haspopup="dialog"
-                          >
-                              {leggTilTekst}
-                          </Button>
-                      )}
+                {laster ? (
+                    <Loader title={`Henter ${tittel.toLowerCase()}`} />
+                ) : feilmelding ? (
+                    <BodyShort>{feilmelding}</BodyShort>
+                ) : harMål ? (
+                    children
+                ) : (
+                    visKnapper && (
+                        <Button
+                            data-color="accent"
+                            variant="primary"
+                            icon={<PlusIcon aria-hidden />}
+                            onClick={onÅpneDialog}
+                            disabled={deaktivert}
+                            aria-haspopup="dialog"
+                        >
+                            {leggTilTekst}
+                        </Button>
+                    )
+                )}
             </ExpansionCard.Content>
         </ExpansionCard>
     );
