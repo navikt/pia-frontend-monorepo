@@ -28,6 +28,9 @@ type SalesforceAktiviteterProps = {
     samarbeid: IaSakProsess;
 };
 
+const hvisFinnes = <U, T>(ting: U | null | undefined, f: (u: U) => T) =>
+    ting === null || ting === undefined ? null : f(ting);
+
 export default function Aktivitetsplan({
     iaSak,
     samarbeid,
@@ -146,7 +149,15 @@ export default function Aktivitetsplan({
                                                 status={møte.møteStatus}
                                             />
                                         </td>
-                                        <td>{møte.rådgiver ?? "–––"}</td>
+                                        <td>
+                                            {møte.rådgiver?.navn ??
+                                                hvisFinnes(
+                                                    møte.rådgiver?.navIdent,
+                                                    (u) =>
+                                                        `${u} (mangler navn)`,
+                                                ) ??
+                                                "–––"}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

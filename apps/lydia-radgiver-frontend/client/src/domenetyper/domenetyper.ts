@@ -230,6 +230,11 @@ export const sfMøteStatusEnum = z.enum(["PLANLAGT", "GJENNOMFØRT"]);
 
 export type Møtestatus = z.infer<typeof sfMøteStatusEnum>;
 
+export const rådgiverSchema = z.object({
+    navIdent: z.string(),
+    navn: z.string().nullish(),
+});
+
 export const salesforceMøteAktivitetSchema = z.object({
     id: z.string(),
     saksnummer: z.string(),
@@ -238,7 +243,7 @@ export const salesforceMøteAktivitetSchema = z.object({
     møteSlutt: datoSchema,
     emne: z.string().nullish(),
     møteStatus: sfMøteStatusEnum,
-    rådgiver: z.string().nullish(),
+    rådgiver: rådgiverSchema.nullish(),
 });
 
 export type SalesforceMøteAktivitet = z.infer<
