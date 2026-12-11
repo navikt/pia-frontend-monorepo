@@ -61,6 +61,7 @@ export function Samarbeidsmålseksjon({
     const [fokusmål, setFokusmål] = React.useState<{ id: string }>();
     const [lagringFeilet, setLagringFeilet] = React.useState(false);
     const lagrer = React.useRef(false);
+    const [venterPåLagring, setVenterPåLagring] = React.useState(false);
 
     React.useEffect(() => {
         if (fokusmål) document.getElementById(fokusmål.id)?.focus();
@@ -76,6 +77,7 @@ export function Samarbeidsmålseksjon({
     const lagreEnOmGangen = async (lagre: () => Promise<void>) => {
         if (lagrer.current) return false;
         lagrer.current = true;
+        setVenterPåLagring(true);
         try {
             await lagre();
             setLagringFeilet(false);
@@ -86,6 +88,7 @@ export function Samarbeidsmålseksjon({
             return false;
         } finally {
             lagrer.current = false;
+            setVenterPåLagring(false);
         }
     };
 
@@ -232,7 +235,7 @@ export function Samarbeidsmålseksjon({
             open={open}
             onOpenChange={onOpenChange}
             harUlagrede={harUlagrede}
-            kanLukkes={!sjekker}
+            kanLukkes={!sjekker && !venterPåLagring}
         >
             <VStack gap="space-16">
                 <NyttSamarbeidsmålSkjema

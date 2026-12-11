@@ -226,6 +226,18 @@ const fyllUtMål = (
 const ventPåLukketDialog = () =>
     waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+const tregLagring = () => {
+    const ventende: (() => void)[] = [];
+    global.fetch = jest.fn((url: string, init?: RequestInit) =>
+        init?.method === "PUT"
+            ? new Promise((resolve) =>
+                  ventende.push(() => resolve(falskBackend(url, init))),
+              )
+            : falskBackend(url, init),
+    ) as unknown as typeof fetch;
+    return ventende;
+};
+
 const leggTilSamarbeidsmålKnapp = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", {
         name: "Lagre",
@@ -1024,6 +1036,61 @@ describe("MålFane", () => {
 
         expect(bekreftLukk).not.toHaveBeenCalled();
         expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    test("kan ikke lukke samarbeidsdialogen før lagringen er ferdig", async () => {
+        const ventende = tregLagring();
+        bekreftLukk.mockReturnValue(true);
+        const dialog = await åpneSamarbeidsdialog();
+
+        skrivOgLagreSamarbeidsmål(dialog, "Bedre dialog");
+        await waitFor(() => expect(ventende).toHaveLength(1));
+        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
+        fireEvent.keyDown(dialog, { key: "Escape" });
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+        ventende[0]();
+        await waitFor(() =>
+            expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue(
+                "",
+            ),
+        );
+        fireEvent.click(lukkKnapp(dialog));
+        await ventPåLukketDialog();
+        expect(lagreKall).toEqual([
+            {
+                samarbeidsmål: [
+                    { mål: "Bedre dialog", lagretMedKiAdvarsel: false },
+                ],
+            },
+        ]);
+    });
+
+    test("kan ikke lukke sykefraværsdialogen før lagringen er ferdig", async () => {
+        const ventende = tregLagring();
+        bekreftLukk.mockReturnValue(true);
+        const dialog = await åpneSykefraværsdialog();
+
+        fyllUtMål(dialog, "KORTTIDSFRAVÆR", "6", "4");
+        await waitFor(() => expect(ventende).toHaveLength(1));
+        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
+        fireEvent.keyDown(dialog, { key: "Escape" });
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+        ventende[0]();
+        await within(dialog).findByRole("heading", {
+            name: "Mål for sykefraværet mål som er lagt til",
+            level: 3,
+        });
+        fireEvent.click(lukkKnapp(dialog));
+        await ventPåLukketDialog();
+        expect(lagreKall).toHaveLength(1);
     });
 
     test("Lukk stopper når sykefraværsskjemaet er utfylt men ikke lagt til", async () => {

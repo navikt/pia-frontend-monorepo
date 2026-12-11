@@ -53,6 +53,7 @@ export function Sykefraværsmålseksjon({
     const [fokuserListe, setFokuserListe] = React.useState(0);
     const [lagringFeilet, setLagringFeilet] = React.useState(false);
     const lagrer = React.useRef(false);
+    const [venterPåLagring, setVenterPåLagring] = React.useState(false);
 
     React.useEffect(() => {
         if (fokuserListe > 0) sykefraværsmålListeRef.current?.focus();
@@ -76,6 +77,7 @@ export function Sykefraværsmålseksjon({
     const lagreEnOmGangen = async (lagre: () => Promise<void>) => {
         if (lagrer.current) return false;
         lagrer.current = true;
+        setVenterPåLagring(true);
         try {
             await lagre();
             setLagringFeilet(false);
@@ -86,6 +88,7 @@ export function Sykefraværsmålseksjon({
             return false;
         } finally {
             lagrer.current = false;
+            setVenterPåLagring(false);
         }
     };
 
@@ -188,6 +191,7 @@ export function Sykefraværsmålseksjon({
             open={open}
             onOpenChange={onOpenChange}
             harUlagrede={harUlagrede}
+            kanLukkes={!venterPåLagring}
         >
             <VStack gap="space-16">
                 <NyttSykefraværsmålSkjema
