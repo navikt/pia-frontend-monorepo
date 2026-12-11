@@ -368,16 +368,15 @@ describe("MålFane", () => {
         );
     });
 
-    test("viser feiloppsummering med lenker til feltene ved tomt skjema", async () => {
+    test("viser feilmelding ved feltet og flytter fokus dit ved tomt skjema", async () => {
         const dialog = await åpneSykefraværsdialog();
 
         fireEvent.click(leggTilSykefraværsmålKnapp(dialog));
 
-        const lenke = await within(dialog).findByRole("link", {
-            name: "Velg en sykefraværsmåltype.",
-        });
         const felt = within(dialog).getByLabelText("Type sykefravær");
-        expect(lenke).toHaveAttribute("href", `#${felt.id}`);
+        await waitFor(() => expect(felt).toHaveFocus());
+        expect(felt).toHaveAccessibleDescription(FEILMELDINGER.manglerType);
+        expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
     });
 
     test("avviser frist før dagens dato", async () => {
@@ -386,9 +385,7 @@ describe("MålFane", () => {
         fyllUtMål(dialog, "KORTTIDSFRAVÆR", "6,5", "4", "01.01.2020");
 
         expect(
-            await within(dialog).findByRole("link", {
-                name: FEILMELDINGER.frist,
-            }),
+            await within(dialog).findByText(FEILMELDINGER.frist),
         ).toBeInTheDocument();
     });
 

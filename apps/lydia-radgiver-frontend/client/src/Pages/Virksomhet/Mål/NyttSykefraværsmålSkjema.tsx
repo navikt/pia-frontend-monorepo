@@ -1,12 +1,12 @@
 import React from "react";
 import { BodyShort, Box, Button, Heading, VStack } from "@navikt/ds-react";
-import { Feiloppsummering } from "./Feiloppsummering";
 import {
+    FELTREKKEFØLGE,
     ledigeTyper,
+    skjemaId,
     Sykefraværsmål,
     Sykefraværsmåltype,
     Sykefraværsmålutkast,
-    tilFeillenker,
     validerSykefraværsmål,
 } from "./målskjema";
 import { SykefraværsmålFelter } from "./SykefraværsmålFelter";
@@ -26,7 +26,11 @@ export function NyttSykefraværsmålSkjema({
 }) {
     const overskriftId = `${idPrefiks}-overskrift`;
     const [visFeil, setVisFeil] = React.useState(false);
-    const [fokusteller, setFokusteller] = React.useState(0);
+    const [fokusmål, setFokusmål] = React.useState<{ id: string }>();
+
+    React.useEffect(() => {
+        if (fokusmål) document.getElementById(fokusmål.id)?.focus();
+    }, [fokusmål]);
 
     const validering = validerSykefraværsmål(utkast, opptatte);
     const feil = visFeil && !validering.ok ? validering.feil : {};
@@ -45,7 +49,12 @@ export function NyttSykefraværsmålSkjema({
             onLagre(validering.mål);
         } else {
             setVisFeil(true);
-            setFokusteller((n) => n + 1);
+            const førsteFeil = FELTREKKEFØLGE.find(
+                (felt) => validering.feil[felt],
+            );
+            if (førsteFeil) {
+                setFokusmål({ id: skjemaId(idPrefiks, førsteFeil) });
+            }
         }
     };
 
@@ -63,11 +72,6 @@ export function NyttSykefraværsmålSkjema({
                         </BodyShort>
                         Mål for sykefraværet
                     </Heading>
-                    <Feiloppsummering
-                        feil={tilFeillenker(feil, idPrefiks)}
-                        fokusteller={fokusteller}
-                        headingTag="h3"
-                    />
                     <SykefraværsmålFelter
                         utkast={utkast}
                         oppdater={oppdater}
