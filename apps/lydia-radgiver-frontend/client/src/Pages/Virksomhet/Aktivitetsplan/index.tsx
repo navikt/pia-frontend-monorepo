@@ -110,7 +110,7 @@ export default function Aktivitetsplan({
                             <ProgressBar
                                 value={gjennomførteMøter}
                                 valueMax={totaltAntallMøter}
-                                size="small"
+                                size="large"
                                 aria-labelledby="progress-bar-label-small"
                             />
                             <HStack justify={"space-between"}>
