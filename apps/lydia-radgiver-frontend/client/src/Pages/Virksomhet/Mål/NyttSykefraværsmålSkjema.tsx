@@ -1,12 +1,5 @@
 import React from "react";
-import {
-    BodyShort,
-    Box,
-    Button,
-    ErrorMessage,
-    Heading,
-    VStack,
-} from "@navikt/ds-react";
+import { BodyShort, Box, Button, Heading, VStack } from "@navikt/ds-react";
 import { Feiloppsummering } from "./Feiloppsummering";
 import {
     ledigeTyper,
@@ -23,14 +16,12 @@ export function NyttSykefraværsmålSkjema({
     utkast,
     oppdater,
     idPrefiks,
-    ulagretFeil,
     onLagre,
 }: {
     opptatte: Sykefraværsmåltype[];
     utkast: Sykefraværsmålutkast;
     oppdater: (endring: Partial<Sykefraværsmålutkast>) => void;
     idPrefiks: string;
-    ulagretFeil?: string;
     onLagre: (mål: Sykefraværsmål) => void;
 }) {
     const overskriftId = `${idPrefiks}-overskrift`;
@@ -89,7 +80,6 @@ export function NyttSykefraværsmålSkjema({
                             Lagre
                         </Button>
                     </div>
-                    {ulagretFeil && <ErrorMessage>{ulagretFeil}</ErrorMessage>}
                 </VStack>
             </form>
         </Box>

@@ -1,10 +1,8 @@
 import React from "react";
 import { BodyShort, Box, Heading, HGrid, VStack } from "@navikt/ds-react";
-import { Feiloppsummering } from "./Feiloppsummering";
 import { MålDialog } from "./MålDialog";
 import { Lagringsfeil } from "./Lagringsfeil";
 import {
-    FEILMELDINGER,
     FELTREKKEFØLGE,
     harInnholdISykefraværsutkast,
     lagIdPrefiks,
@@ -17,7 +15,6 @@ import {
     Sykefraværsmål,
     SykefraværsmålIListe,
     Sykefraværsmålutkast,
-    tilFeillenke,
     tilSykefraværsmålIListe,
     tilUtkast,
     tomtUtkast,
@@ -46,17 +43,13 @@ export function Sykefraværsmålseksjon({
         SykefraværsmålIListe[]
     >(() => lagret.map(tilSykefraværsmålIListe));
     const [nyttUtkast, setNyttUtkast] = React.useState(tomtUtkast);
-    const [ulagretNyttSykefraværsmål, setUlagretNyttSykefraværsmål] =
-        React.useState(false);
     const [sykefraværskort, setSykefraværskort] = React.useState<{
         utkast: Sykefraværsmålutkast;
         visFeil: boolean;
-        ulagret: boolean;
     }>();
 
     const [statusmelding, setStatusmelding] = React.useState<Status>();
     const [fokusmål, setFokusmål] = React.useState<{ id: string }>();
-    const [fokusteller, setFokusteller] = React.useState(0);
     const [fokuserListe, setFokuserListe] = React.useState(0);
     const [lagringFeilet, setLagringFeilet] = React.useState(false);
     const lagrer = React.useRef(false);
@@ -75,53 +68,9 @@ export function Sykefraværsmålseksjon({
               opptatteTyper(sykefraværsmål, sykefraværskort.utkast.id),
           )
         : undefined;
-    const ulagretFeil = {
-        nyttSykefraværsmål: ulagretNyttSykefraværsmål
-            ? FEILMELDINGER.ulagretNyttSykefraværsmål
-            : undefined,
-        sykefraværskort: sykefraværskort?.ulagret
-            ? FEILMELDINGER.ulagretEndringSykefraværsmål
-            : undefined,
-    };
-    const feillenker = [
-        ...tilFeillenke(
-            skjemaId(nyttSykefraværsprefiks, "type"),
-            ulagretFeil.nyttSykefraværsmål,
-        ),
-        ...(sykefraværskort
-            ? tilFeillenke(
-                  skjemaId(
-                      sykefraværskortPrefiks(
-                          idPrefiks,
-                          sykefraværskort.utkast.id,
-                      ),
-                      "nåværende",
-                  ),
-                  ulagretFeil.sykefraværskort,
-              )
-            : []),
-    ];
-
-    const visUlagrede = () => {
-        const harUlagretNyttSykefraværsmål =
-            harInnholdISykefraværsutkast(nyttUtkast);
-        if (harUlagretNyttSykefraværsmål) {
-            setUlagretNyttSykefraværsmål(true);
-        }
-        const harUlagretSykefraværskort = sykefraværskort !== undefined;
-        if (harUlagretSykefraværskort) {
-            setSykefraværskort((k) => k && { ...k, ulagret: true });
-        }
-        const harUlagret =
-            harUlagretNyttSykefraværsmål || harUlagretSykefraværskort;
-        if (harUlagret) setFokusteller((n) => n + 1);
-        return harUlagret;
-    };
-
-    const lukk = () => {
-        if (visUlagrede()) return;
-        onOpenChange(false);
-    };
+    const harUlagrede =
+        harInnholdISykefraværsutkast(nyttUtkast) ||
+        sykefraværskort !== undefined;
 
     // Én lagring om gangen, så et dobbeltklikk ikke lagrer samme mål to ganger.
     const lagreEnOmGangen = async (lagre: () => Promise<void>) => {
@@ -153,7 +102,6 @@ export function Sykefraværsmålseksjon({
         ]);
         if (!lagret) return;
         setNyttUtkast(tomtUtkast());
-        setUlagretNyttSykefraværsmål(false);
         setStatusmelding("Lagret");
         setFokuserListe((n) => n + 1);
     };
@@ -176,7 +124,6 @@ export function Sykefraværsmålseksjon({
         setSykefraværskort({
             utkast: { ...tilUtkast(valgt.mål), id: valgt.id },
             visFeil: false,
-            ulagret: false,
         });
         setFokusmål({
             id: skjemaId(sykefraværskortPrefiks(idPrefiks, id), "nåværende"),
@@ -192,12 +139,7 @@ export function Sykefraværsmålseksjon({
 
     const endreSykefraværskort = (endring: Partial<Sykefraværsmålutkast>) =>
         setSykefraværskort(
-            (k) =>
-                k && {
-                    ...k,
-                    utkast: { ...k.utkast, ...endring },
-                    ulagret: false,
-                },
+            (k) => k && { ...k, utkast: { ...k.utkast, ...endring } },
         );
 
     const lagreRedigertSykefraværsmål = async () => {
@@ -237,7 +179,6 @@ export function Sykefraværsmålseksjon({
             !sykefraværskortresultat.ok
                 ? sykefraværskortresultat.feil
                 : {},
-        ulagretFeil: ulagretFeil.sykefraværskort,
     };
 
     return (
@@ -246,23 +187,20 @@ export function Sykefraværsmålseksjon({
             beskrivelse="Legg til mål for sykefraværet."
             open={open}
             onOpenChange={onOpenChange}
-            onLukk={lukk}
+            harUlagrede={harUlagrede}
         >
-            <Feiloppsummering feil={feillenker} fokusteller={fokusteller} />
             <VStack gap="space-16">
                 <NyttSykefraværsmålSkjema
                     key={nyttUtkast.id}
                     opptatte={opptatteTyper(sykefraværsmål)}
                     utkast={nyttUtkast}
-                    oppdater={(endring) => {
+                    oppdater={(endring) =>
                         setNyttUtkast((forrige) => ({
                             ...forrige,
                             ...endring,
-                        }));
-                        setUlagretNyttSykefraværsmål(false);
-                    }}
+                        }))
+                    }
                     idPrefiks={nyttSykefraværsprefiks}
-                    ulagretFeil={ulagretFeil.nyttSykefraværsmål}
                     onLagre={leggTilSykefraværsmål}
                 />
                 <Statusmelding status={statusmelding} />

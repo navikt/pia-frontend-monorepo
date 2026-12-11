@@ -1,4 +1,4 @@
-import { Button, ErrorMessage, Heading, HStack } from "@navikt/ds-react";
+import { Button, Heading, HStack } from "@navikt/ds-react";
 import {
     redigerKnappId,
     Sykefraværsmål,
@@ -28,7 +28,6 @@ export function Sykefraværsmålkort({
         utkast: Sykefraværsmålutkast;
         opptatte: Sykefraværsmåltype[];
         feil: Valideringsfeil;
-        ulagretFeil?: string;
         oppdater: (endring: Partial<Sykefraværsmålutkast>) => void;
         onLagre: () => void;
         onAvbryt: () => void;
@@ -75,9 +74,6 @@ export function Sykefraværsmålkort({
                             Avbryt
                         </Button>
                     </HStack>
-                    {redigering.ulagretFeil && (
-                        <ErrorMessage>{redigering.ulagretFeil}</ErrorMessage>
-                    )}
                 </>
             ) : (
                 <>

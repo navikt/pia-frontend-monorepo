@@ -70,19 +70,10 @@ export const FEILMELDINGER = {
         "Oppgi målet i dagsverk som et tall mellom 0 og 99 999 999,99, med høyst to desimaler.",
     frist: `Velg en dato fra og med i dag til og med 31.12.${fristgrenser().til.getFullYear()}, eller skriv datoen som dd.mm.åååå.`,
     tomtSamarbeidsmål: "Skriv et mål for samarbeidet.",
-    ulagretNyttSykefraværsmål:
-        "Trykk «Lagre» under «Mål for sykefraværet» for å ta med målet, eller tøm feltene.",
-    ulagretSamarbeidsmål:
-        "Trykk «Lagre» under «Mål for samarbeidet» for å ta med målet, eller tøm feltet.",
-    ulagretSamarbeidsmålMedPersonopplysninger:
-        "Trykk «Lagre likevel» under «Mål for samarbeidet», skriv om målet eller tøm feltet.",
-    ulagretEndringSamarbeidsmål:
-        "Trykk «Lagre» i målkortet for å ta med endringen i målet, eller trykk «Avbryt».",
-    ulagretEndringSamarbeidsmålMedPersonopplysninger:
-        "Trykk «Lagre likevel» i målkortet, skriv om målet eller trykk «Avbryt».",
-    ulagretEndringSykefraværsmål:
-        "Trykk «Lagre» i målkortet for å ta med endringen i sykefraværsmålet, eller trykk «Avbryt».",
 };
+
+export const BEKREFT_LUKK_MED_ULAGREDE =
+    "Du har ulagrede endringer. Er du sikker på at du vil lukke?";
 
 export const erTapteDagsverk = (type: Sykefraværsmåltype | "") =>
     type === "TAPTE_DAGSVERK";
@@ -275,16 +266,6 @@ export const kiAdvarsel = (sjekk?: Sjekk) =>
 export const kreverBekreftelse = (sjekk?: Sjekk) =>
     sjekk?.status === "funn" || sjekk?.status === "feilet";
 
-export const ulagretSamarbeidsmålfeil = (sjekk?: Sjekk) =>
-    kreverBekreftelse(sjekk)
-        ? FEILMELDINGER.ulagretSamarbeidsmålMedPersonopplysninger
-        : FEILMELDINGER.ulagretSamarbeidsmål;
-
-export const ulagretSamarbeidskortfeil = (sjekk?: Sjekk) =>
-    kreverBekreftelse(sjekk)
-        ? FEILMELDINGER.ulagretEndringSamarbeidsmålMedPersonopplysninger
-        : FEILMELDINGER.ulagretEndringSamarbeidsmål;
-
 export const tilSamarbeidsmål = ({
     id,
     mål,
@@ -344,9 +325,6 @@ export interface Feillenke {
     href: string;
     melding: string;
 }
-
-export const tilFeillenke = (feltId: string, melding?: string): Feillenke[] =>
-    melding ? [{ href: `#${feltId}`, melding }] : [];
 
 export const tilFeillenker = (
     feil: Valideringsfeil,

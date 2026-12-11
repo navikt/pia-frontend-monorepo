@@ -1,7 +1,6 @@
 import React from "react";
 import { BodyShort, Box, Heading, VStack } from "@navikt/ds-react";
 import { IASak } from "../../../domenetyper/domenetyper";
-import { Feiloppsummering } from "./Feiloppsummering";
 import { Lagringsfeil } from "./Lagringsfeil";
 import { MålDialog } from "./MålDialog";
 import {
@@ -15,12 +14,9 @@ import {
     samarbeidsmålFeltId,
     Samarbeidsmålutkast,
     Sjekk,
-    tilFeillenke,
     tilSamarbeidsmål,
     tilSamarbeidsmålutkast,
     tomtSamarbeidsmål,
-    ulagretSamarbeidskortfeil,
-    ulagretSamarbeidsmålfeil,
 } from "./målskjema";
 import { NyttSamarbeidsmålSkjema } from "./NyttSamarbeidsmålSkjema";
 import { Samarbeidsmålkort } from "./Samarbeidsmålkort";
@@ -53,20 +49,16 @@ export function Samarbeidsmålseksjon({
         React.useState<string>();
     const [nyttSjekk, setNyttSjekk] = React.useState<Sjekk>();
     const [nyttBekreftet, setNyttBekreftet] = React.useState(false);
-    const [ulagretNyttSamarbeidsmål, setUlagretNyttSamarbeidsmål] =
-        React.useState(false);
     const [samarbeidskort, setSamarbeidskort] = React.useState<{
         nøkkel: string;
         tekst: string;
         feil?: string;
         sjekk?: Sjekk;
         bekreftet: boolean;
-        ulagret: boolean;
     }>();
 
     const [statusmelding, setStatusmelding] = React.useState<Status>();
     const [fokusmål, setFokusmål] = React.useState<{ id: string }>();
-    const [fokusteller, setFokusteller] = React.useState(0);
     const [lagringFeilet, setLagringFeilet] = React.useState(false);
     const lagrer = React.useRef(false);
 
@@ -74,42 +66,11 @@ export function Samarbeidsmålseksjon({
         if (fokusmål) document.getElementById(fokusmål.id)?.focus();
     }, [fokusmål]);
 
-    const ulagretFeil = {
-        nyttSamarbeidsmål: ulagretNyttSamarbeidsmål
-            ? ulagretSamarbeidsmålfeil(nyttSjekk)
-            : undefined,
-        samarbeidskort: samarbeidskort?.ulagret
-            ? ulagretSamarbeidskortfeil(samarbeidskort.sjekk)
-            : undefined,
-    };
-    const feillenker = [
-        ...tilFeillenke(nyttSamarbeidsmålId, ulagretFeil.nyttSamarbeidsmål),
-        ...(samarbeidskort
-            ? tilFeillenke(
-                  samarbeidsmålFeltId(idPrefiks, samarbeidskort.nøkkel),
-                  ulagretFeil.samarbeidskort,
-              )
-            : []),
-    ];
-
-    const visUlagrede = () => {
-        const harUlagretSamarbeidsmål = nyttSamarbeidsmål.trim() !== "";
-        if (harUlagretSamarbeidsmål) {
-            setUlagretNyttSamarbeidsmål(true);
-        }
-        const harUlagretKortendring = samarbeidskort !== undefined;
-        if (harUlagretKortendring) {
-            setSamarbeidskort((k) => k && { ...k, ulagret: true });
-        }
-        const harUlagret = harUlagretSamarbeidsmål || harUlagretKortendring;
-        if (harUlagret) setFokusteller((n) => n + 1);
-        return harUlagret;
-    };
-
-    const lukk = () => {
-        if (visUlagrede()) return;
-        onOpenChange(false);
-    };
+    const harUlagrede =
+        nyttSamarbeidsmål.trim() !== "" || samarbeidskort !== undefined;
+    const sjekker =
+        nyttSjekk?.status === "sjekker" ||
+        samarbeidskort?.sjekk?.status === "sjekker";
 
     // Én lagring om gangen, så et dobbeltklikk ikke lagrer samme mål to ganger.
     const lagreEnOmGangen = async (lagre: () => Promise<void>) => {
@@ -141,7 +102,6 @@ export function Samarbeidsmålseksjon({
             nøkkel,
             tekst: mål.mål,
             bekreftet: false,
-            ulagret: false,
         });
         setFokusmål({ id: samarbeidsmålFeltId(idPrefiks, nøkkel) });
     };
@@ -162,7 +122,6 @@ export function Samarbeidsmålseksjon({
                     feil: undefined,
                     sjekk: undefined,
                     bekreftet: false,
-                    ulagret: false,
                 },
         );
 
@@ -178,12 +137,7 @@ export function Samarbeidsmålseksjon({
         const tekst = samarbeidskort.tekst.trim();
         if (tekst === "") {
             setSamarbeidskort(
-                (k) =>
-                    k && {
-                        ...k,
-                        feil: FEILMELDINGER.tomtSamarbeidsmål,
-                        ulagret: false,
-                    },
+                (k) => k && { ...k, feil: FEILMELDINGER.tomtSamarbeidsmål },
             );
             setFokusmål({ id: samarbeidsmålFeltId(idPrefiks, nøkkel) });
             return;
@@ -249,7 +203,6 @@ export function Samarbeidsmålseksjon({
         setNyttSjekk(undefined);
         setNyttBekreftet(false);
         setNyttSamarbeidsmålfeil(undefined);
-        setUlagretNyttSamarbeidsmål(false);
     };
 
     const slettSamarbeidsmål = async (nøkkel: string) => {
@@ -267,7 +220,7 @@ export function Samarbeidsmålseksjon({
     const kort = samarbeidskort && {
         nøkkel: samarbeidskort.nøkkel,
         tekst: samarbeidskort.tekst,
-        feil: ulagretFeil.samarbeidskort ?? samarbeidskort.feil,
+        feil: samarbeidskort.feil,
         sjekk: samarbeidskort.sjekk,
         bekreftet: samarbeidskort.bekreftet,
     };
@@ -278,15 +231,15 @@ export function Samarbeidsmålseksjon({
             beskrivelse="Her kan du beskrive hvilke mål dere ønsker å oppnå gjennom samarbeidet. Beskriv hvert mål så konkret som mulig og lag heller flere mål enn ett langt. Når du lagrer, bruker vi KI til å sjekke at teksten ikke inneholder personopplysninger eller annen informasjon som ikke bør lagres."
             open={open}
             onOpenChange={onOpenChange}
-            onLukk={lukk}
+            harUlagrede={harUlagrede}
+            kanLukkes={!sjekker}
         >
-            <Feiloppsummering feil={feillenker} fokusteller={fokusteller} />
             <VStack gap="space-16">
                 <NyttSamarbeidsmålSkjema
                     feltId={nyttSamarbeidsmålId}
                     tekstfeltRef={nyttSamarbeidsmålRef}
                     tekst={nyttSamarbeidsmål}
-                    feil={ulagretFeil.nyttSamarbeidsmål ?? nyttSamarbeidsmålfeil}
+                    feil={nyttSamarbeidsmålfeil}
                     sjekk={nyttSjekk}
                     bekreftet={nyttBekreftet}
                     onEndre={(tekst) => {
@@ -294,7 +247,6 @@ export function Samarbeidsmålseksjon({
                         setNyttSamarbeidsmålfeil(undefined);
                         setNyttSjekk(undefined);
                         setNyttBekreftet(false);
-                        setUlagretNyttSamarbeidsmål(false);
                     }}
                     onBekreft={setNyttBekreftet}
                     onLagre={() => leggTilSamarbeidsmål()}
