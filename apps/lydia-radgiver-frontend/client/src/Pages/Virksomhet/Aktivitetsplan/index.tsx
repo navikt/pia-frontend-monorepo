@@ -146,7 +146,7 @@ export default function Aktivitetsplan({
                                                 status={møte.møteStatus}
                                             />
                                         </td>
-                                        <td>{møte.rådgiver ?? "Ukjent"}</td>
+                                        <td>{møte.rådgiver ?? "–––"}</td>
                                     </tr>
                                 ))}
                             </tbody>
