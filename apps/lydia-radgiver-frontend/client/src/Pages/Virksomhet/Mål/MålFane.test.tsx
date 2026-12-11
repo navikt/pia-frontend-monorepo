@@ -569,7 +569,7 @@ describe("MålFane", () => {
         await waitFor(() =>
             expect(
                 within(dialog).getByRole("heading", {
-                    name: "Mål for samarbeidet mål som er lagt til",
+                    name: "Lagrede mål",
                     level: 3,
                 }),
             ).toHaveFocus(),
