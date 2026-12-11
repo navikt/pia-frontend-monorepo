@@ -1,11 +1,12 @@
 import React from "react";
-import { BodyShort, Box, Loader } from "@navikt/ds-react";
+import { Box } from "@navikt/ds-react";
 import { IASak } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import {
     lagreSamarbeidsmål,
     lagreSykefraværsmål,
-    useHentMål,
+    useHentSamarbeidsmål,
+    useHentSykefraværsmål,
 } from "../../../api/lydia-api/mål";
 import {
     erSaksbehandler,
@@ -17,7 +18,7 @@ import { Sykefraværsmåloversikt } from "./Sykefraværsmåloversikt";
 import { Samarbeidsmåloversikt } from "./Samarbeidsmåloversikt";
 import { Sykefraværsmåldialog } from "./Sykefraværsmåldialog";
 import { Samarbeidsmåldialog } from "./Samarbeidsmåldialog";
-import { Mål, Samarbeidsmål, Sykefraværsmål } from "./målskjema";
+import { Samarbeidsmål, Sykefraværsmål } from "./målskjema";
 
 type Måldialog = "sykefravær" | "samarbeid";
 
@@ -28,14 +29,27 @@ export default function MålInnhold({
     iaSak: IASak;
     samarbeid: IaSakProsess;
 }) {
-    const {
-        data: mål,
-        loading,
-        error,
-        mutate,
-    } = useHentMål(iaSak.orgnr, iaSak.saksnummer, samarbeid.id);
     const { data: brukerinformasjon } = useHentBrukerinformasjon();
     const { data: følgere = [] } = useHentTeam(iaSak.saksnummer);
+    // Lesebrukere har ikke tilgang til mål for samarbeidet, og ser ikke kortet.
+    const kanSeSamarbeidsmål = !!erSaksbehandler(brukerinformasjon);
+    const {
+        data: sykefraværsmål,
+        loading: lasterSykefraværsmål,
+        error: feilSykefraværsmål,
+        mutate: mutateSykefraværsmål,
+    } = useHentSykefraværsmål(iaSak.orgnr, iaSak.saksnummer, samarbeid.id);
+    const {
+        data: samarbeidsmål,
+        loading: lasterSamarbeidsmål,
+        error: feilSamarbeidsmål,
+        mutate: mutateSamarbeidsmål,
+    } = useHentSamarbeidsmål(
+        iaSak.orgnr,
+        iaSak.saksnummer,
+        samarbeid.id,
+        kanSeSamarbeidsmål,
+    );
 
     // Dialogen blir stående etter lukking, så lukkeanimasjonen får kjøre.
     const [valgtDialog, setValgtDialog] = React.useState<Måldialog>();
@@ -48,18 +62,6 @@ export default function MålInnhold({
         følgere.some((følger) => følger === brukerinformasjon?.ident);
     const eierEllerFølger = erEier || erFølger;
     const samarbeidErAktivt = samarbeid.status === "AKTIV";
-
-    if (loading) {
-        return <Loader title="Henter mål" />;
-    }
-
-    if (error || !mål) {
-        return (
-            <Box paddingBlock="space-24">
-                <BodyShort>Kunne ikke hente målene.</BodyShort>
-            </Box>
-        );
-    }
 
     const åpneDialog = (dialog: Måldialog) => {
         setValgtDialog(dialog);
@@ -74,64 +76,75 @@ export default function MålInnhold({
         ? () => åpneDialog("samarbeid")
         : undefined;
 
-    const oppdaterLagret = async (lagret: Mål) => {
-        await mutate(lagret, { revalidate: false });
+    const lagreSykefravær = async (liste: Sykefraværsmål[]) => {
+        const lagret = (
+            await lagreSykefraværsmål(
+                iaSak.orgnr,
+                iaSak.saksnummer,
+                samarbeid.id,
+                liste,
+            )
+        ).sykefraværsmål;
+        await mutateSykefraværsmål(lagret, { revalidate: false });
         return lagret;
     };
 
-    const lagreSykefravær = async (liste: Sykefraværsmål[]) =>
-        (
-            await oppdaterLagret(
-                await lagreSykefraværsmål(
-                    iaSak.orgnr,
-                    iaSak.saksnummer,
-                    samarbeid.id,
-                    liste,
-                ),
-            )
-        ).sykefraværsmål;
-
-    const lagreSamarbeid = async (liste: Samarbeidsmål[]) =>
-        (
-            await oppdaterLagret(
-                await lagreSamarbeidsmål(
-                    iaSak.orgnr,
-                    iaSak.saksnummer,
-                    samarbeid.id,
-                    liste,
-                ),
+    const lagreSamarbeid = async (liste: Samarbeidsmål[]) => {
+        const lagret = (
+            await lagreSamarbeidsmål(
+                iaSak.orgnr,
+                iaSak.saksnummer,
+                samarbeid.id,
+                liste,
             )
         ).samarbeidsmål;
+        await mutateSamarbeidsmål(lagret, { revalidate: false });
+        return lagret;
+    };
 
     return (
         <Box paddingBlock="space-24">
             <Måloversikt>
                 <Sykefraværsmåloversikt
-                    sykefraværsmål={mål.sykefraværsmål}
+                    sykefraværsmål={sykefraværsmål ?? []}
                     onÅpneDialog={åpneSykefraværsdialog}
                     deaktivert={!eierEllerFølger}
+                    laster={lasterSykefraværsmål}
+                    feilmelding={
+                        feilSykefraværsmål
+                            ? "Kunne ikke hente målene for sykefraværet."
+                            : undefined
+                    }
                 />
-                <Samarbeidsmåloversikt
-                    samarbeidsmål={mål.samarbeidsmål}
-                    onÅpneDialog={åpneSamarbeidsdialog}
-                    deaktivert={!eierEllerFølger}
-                />
+                {kanSeSamarbeidsmål && (
+                    <Samarbeidsmåloversikt
+                        samarbeidsmål={samarbeidsmål ?? []}
+                        onÅpneDialog={åpneSamarbeidsdialog}
+                        deaktivert={!eierEllerFølger}
+                        laster={lasterSamarbeidsmål}
+                        feilmelding={
+                            feilSamarbeidsmål
+                                ? "Kunne ikke hente målene for samarbeidet."
+                                : undefined
+                        }
+                    />
+                )}
             </Måloversikt>
             {valgtDialog === "sykefravær" && (
                 <Sykefraværsmåldialog
                     key={dialogversjon}
                     open={dialogÅpen}
                     onOpenChange={setDialogÅpen}
-                    lagret={mål.sykefraværsmål}
+                    lagret={sykefraværsmål ?? []}
                     onLagre={lagreSykefravær}
                 />
             )}
-            {valgtDialog === "samarbeid" && (
+            {valgtDialog === "samarbeid" && kanSeSamarbeidsmål && (
                 <Samarbeidsmåldialog
                     key={dialogversjon}
                     open={dialogÅpen}
                     onOpenChange={setDialogÅpen}
-                    lagret={mål.samarbeidsmål}
+                    lagret={samarbeidsmål ?? []}
                     onLagre={lagreSamarbeid}
                     iaSak={iaSak}
                 />

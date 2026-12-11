@@ -15,6 +15,8 @@ import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import { Mål } from "../../../domenetyper/mål";
 import * as personopplysningssjekk from "../../../api/lydia-api/personopplysningssjekk";
 
+let mockRolle: string;
+
 jest.mock("../../../api/lydia-api/bruker", () => ({
     ...jest.requireActual("../../../api/lydia-api/bruker"),
     useHentBrukerinformasjon: () => ({
@@ -22,7 +24,7 @@ jest.mock("../../../api/lydia-api/bruker", () => ({
             ident: "Z123456",
             navn: "Test Testesen",
             epost: "",
-            rolle: "Saksbehandler",
+            rolle: mockRolle,
         },
         loading: false,
     }),
@@ -67,6 +69,8 @@ const ingenFunn: personopplysningssjekk.PersonopplysningssjekkResultat = {
 let lagret: Mål;
 let lagreKall: Partial<Mål>[];
 let lagringFeiler: boolean;
+let hentingFeiler: string[];
+let hentKall: string[];
 let nesteId: number;
 let sjekk: jest.SpiedFunction<
     typeof personopplysningssjekk.sjekkPersonopplysninger
@@ -90,11 +94,15 @@ const medId = <T extends { id?: number | null }>(mål: T) => ({
 
 const falskBackend = (url: string, init?: RequestInit) => {
     if (url === "/csrf-token") return svar(200, { csrfToken: "token" });
-    if (url === MÅL_URL && init?.method !== "PUT") return svar(200, lagret);
-    if (
-        init?.method !== "PUT" ||
-        (url !== SYKEFRAVÆRSMÅL_URL && url !== SAMARBEIDSMÅL_URL)
-    )
+    if (init?.method !== "PUT") {
+        hentKall.push(url);
+        if (hentingFeiler.includes(url)) return svar(500, "Noe gikk galt");
+        if (url === SYKEFRAVÆRSMÅL_URL)
+            return svar(200, lagret.sykefraværsmål);
+        if (url === SAMARBEIDSMÅL_URL) return svar(200, lagret.samarbeidsmål);
+        return svar(404, "Fant ikke ressursen");
+    }
+    if (url !== SYKEFRAVÆRSMÅL_URL && url !== SAMARBEIDSMÅL_URL)
         return svar(404, "Fant ikke ressursen");
     if (lagringFeiler) return svar(500, "Noe gikk galt");
 
@@ -247,6 +255,9 @@ describe("MålFane", () => {
         lagret = { sykefraværsmål: [], samarbeidsmål: [] };
         lagreKall = [];
         lagringFeiler = false;
+        hentingFeiler = [];
+        hentKall = [];
+        mockRolle = "Saksbehandler";
         nesteId = 100;
         global.fetch = jest.fn(falskBackend) as unknown as typeof fetch;
     });
@@ -280,6 +291,40 @@ describe("MålFane", () => {
         expect(
             screen.getByRole("button", { name: "Mål for samarbeidet" }),
         ).toBeDisabled();
+    });
+
+    test("skjuler mål for samarbeidet og henter dem ikke for lesebrukere", async () => {
+        mockRolle = "Lesebruker";
+        visSide({ ...testIaSak, eidAv: "Z999999" });
+
+        expect(
+            await screen.findByRole("button", {
+                name: "Mål for sykefraværet",
+            }),
+        ).toBeDisabled();
+        expect(
+            screen.queryByRole("heading", { name: "Mål for samarbeidet" }),
+        ).not.toBeInTheDocument();
+        expect(hentKall).toContain(SYKEFRAVÆRSMÅL_URL);
+        expect(hentKall).not.toContain(SAMARBEIDSMÅL_URL);
+    });
+
+    test("viser feilen bare i kortet der hentingen feilet", async () => {
+        hentingFeiler = [SAMARBEIDSMÅL_URL];
+        visSide();
+
+        expect(
+            await screen.findByText("Kunne ikke hente målene for samarbeidet."),
+        ).toBeVisible();
+        expect(
+            screen.queryByRole("button", { name: "Mål for samarbeidet" }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Mål for sykefraværet" }),
+        ).toBeEnabled();
+        expect(
+            screen.queryByText("Kunne ikke hente målene for sykefraværet."),
+        ).not.toBeInTheDocument();
     });
 
     test("viser feiloppsummering med lenker til feltene ved tomt skjema", async () => {
