@@ -22,12 +22,14 @@ export function Målkortramme({ children }: { children: React.ReactNode }) {
 export function Målkortknapper({
     redigerId,
     beskrevetAv,
+    redigerDeaktivert = false,
     onRediger,
     onSlett,
     varsel,
 }: {
     redigerId: string;
     beskrevetAv: string;
+    redigerDeaktivert?: boolean;
     onRediger: () => void;
     onSlett: () => void;
     varsel?: React.ReactNode;
@@ -50,6 +52,7 @@ export function Målkortknapper({
                     size="small"
                     icon={<PencilIcon aria-hidden />}
                     aria-describedby={beskrevetAv}
+                    disabled={redigerDeaktivert}
                     onClick={onRediger}
                 >
                     Rediger

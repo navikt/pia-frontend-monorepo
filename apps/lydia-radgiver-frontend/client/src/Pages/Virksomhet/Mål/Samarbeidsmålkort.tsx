@@ -26,6 +26,7 @@ export function Samarbeidsmålkort({
     mål,
     flagget,
     funn,
+    redigerDeaktivert,
     onRediger,
     onSlett,
     redigering,
@@ -34,6 +35,7 @@ export function Samarbeidsmålkort({
     mål: string;
     flagget: boolean;
     funn?: PersonopplysningssjekkResultat;
+    redigerDeaktivert: boolean;
     onRediger: () => void;
     onSlett: () => void;
     redigering?: {
@@ -125,6 +127,7 @@ export function Samarbeidsmålkort({
             <Målkortknapper
                 redigerId={redigerKnappId(feltId)}
                 beskrevetAv={tekstId}
+                redigerDeaktivert={redigerDeaktivert}
                 onRediger={onRediger}
                 onSlett={onSlett}
                 varsel={
