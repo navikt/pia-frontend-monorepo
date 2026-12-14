@@ -132,6 +132,13 @@ I `docker-compose.yaml`, under `JSON_CONFIG`, ligger det et felt `"groups"`. For
 i arrayet med `"enlesetilgangGroupId"`. For saksbehandlertilgang, bytt til `"ensaksbehandlerGroupId"`.
 Husk å ikke commite endringen din.
 
+Følg stegene under for å teste tilgangskontrollen lokalt med ulike brukerroller, her superbruker og lesebruker.
+
+1. Sett `"groups": ["ensuperbrukerGroupId"]` i `docker-compose.yaml` og start appen med `with-github-packages ./run.sh`. Logg inn som superbruker.
+2. Bytt til `"groups": ["enlesetilgangGroupId"]` og en annen fiktiv `NAVident`, for eksempel `"Z654321"`.
+3. Stopp `run.sh` med `Ctrl+C` og start det på nytt. Bruk `-l` ved begge oppstartene hvis du kjører lokal `lydia-api`. Ikke bruk `-i` ved omstart hvis du vil beholde de lokale dataene.
+4. Åpne [localhost:2222](http://localhost:2222) i et nytt privat nettleservindu for å logge inn som lesebruker. Lukk eventuelle gamle private vinduer først, så du ikke gjenbruker en tidligere innlogging.
+
 ## Feilsøking
 
 ### GitHub Packages svarer 401
