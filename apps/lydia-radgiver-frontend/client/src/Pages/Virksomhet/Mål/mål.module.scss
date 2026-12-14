@@ -48,6 +48,15 @@
   align-items: center;
 }
 
+.maalknappTooltip {
+  display: inline-flex;
+  cursor: not-allowed;
+
+  > button:disabled {
+    pointer-events: none;
+  }
+}
+
 .noWrap {
   text-wrap: nowrap;
 }

@@ -172,6 +172,19 @@ const redigerSamarbeidsmål = () =>
 
 const nesteÅr = new Date().getFullYear() + 1;
 
+const eksisterendeMål: Mål = {
+    sykefraværsmål: [
+        {
+            id: 7,
+            type: "KORTTIDSFRAVÆR",
+            nåværende: 6,
+            mål: 4,
+            frist: `${nesteÅr}-12-31`,
+        },
+    ],
+    samarbeidsmål: [{ id: 8, mål: "Bedre dialog", lagretMedKiAdvarsel: false }],
+};
+
 const leggTilSykefraværsmålKnapp = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", {
         name: "Lagre",
@@ -283,7 +296,7 @@ describe("MålFane", () => {
         ).not.toBeInTheDocument();
     });
 
-    test("deaktiverer endringsknappene for brukere som ikke er eier eller følger", async () => {
+    test("deaktiverer opprettingsknappene for brukere som ikke er eier eller følger", async () => {
         visSide({ ...testIaSak, eidAv: "Z999999" });
 
         expect(
@@ -294,6 +307,71 @@ describe("MålFane", () => {
         expect(
             screen.getByRole("button", { name: "Mål for samarbeidet" }),
         ).toBeDisabled();
+    });
+
+    test("deaktiverer redigeringsknappene for brukere som ikke er eier eller følger", async () => {
+        lagret = eksisterendeMål;
+        visSide({ ...testIaSak, eidAv: "Z999999" });
+
+        expect(
+            await screen.findByRole("button", {
+                name: "Rediger",
+                description: SYKEFRAVÆRSDIALOG,
+            }),
+        ).toBeDisabled();
+        expect(
+            screen.getByRole("button", {
+                name: "Rediger",
+                description: SAMARBEIDSDIALOG,
+            }),
+        ).toBeDisabled();
+    });
+
+    test.each([
+        [
+            false,
+            "Du må være eier eller følger for å opprette mål for sykefraværet",
+        ],
+        [
+            false,
+            "Du må være eier eller følger for å opprette mål for samarbeidet",
+        ],
+        [
+            true,
+            "Du må være eier eller følger for å redigere mål for sykefraværet",
+        ],
+        [
+            true,
+            "Du må være eier eller følger for å redigere mål for samarbeidet",
+        ],
+    ])(
+        "viser tooltip ved hover (har mål: %s): %s",
+        async (harMål, forklaring) => {
+            if (harMål) lagret = eksisterendeMål;
+            visSide({ ...testIaSak, eidAv: "Z999999" });
+
+            const utløser = await screen.findByRole("group", {
+                name: forklaring,
+            });
+            fireEvent.mouseEnter(utløser);
+            fireEvent.mouseMove(utløser);
+
+            expect(await screen.findByRole("tooltip")).toHaveTextContent(
+                forklaring,
+            );
+        },
+    );
+
+    test("viser tooltip ved tastaturfokus", async () => {
+        visSide({ ...testIaSak, eidAv: "Z999999" });
+        const forklaring =
+            "Du må være eier eller følger for å opprette mål for sykefraværet";
+        const utløser = await screen.findByRole("group", { name: forklaring });
+        fireEvent.focus(utløser);
+
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(
+            forklaring,
+        );
     });
 
     test("skjuler mål for samarbeidet og henter dem ikke for lesebrukere", async () => {
