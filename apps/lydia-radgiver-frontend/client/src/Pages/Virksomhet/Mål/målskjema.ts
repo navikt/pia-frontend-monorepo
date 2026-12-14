@@ -26,8 +26,10 @@ export const SYKEFRAVÆRSMÅLTYPE_HJELPETEKST: Record<
     Sykefraværsmåltype,
     string
 > = {
-    LANGTIDSFRAVÆR: "Fravær som varer over en lengre periode.",
-    KORTTIDSFRAVÆR: "Fravær som varer i en kortere periode.",
+    LANGTIDSFRAVÆR:
+        "Regnes vanligvis som sykefravær fra og med 17. dag. Bruk virksomhetens egen definisjon dersom den er annerledes.",
+    KORTTIDSFRAVÆR:
+        "Regnes vanligvis som sykefravær fra 1. til og med 16. dag. Bruk virksomhetens egen definisjon dersom den er annerledes.",
     EGENMELDT_FRAVÆR:
         "Fravær som den ansatte selv melder fra om uten sykmelding.",
     LEGEMELDT_FRAVÆR:

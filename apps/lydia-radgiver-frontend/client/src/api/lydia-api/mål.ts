@@ -2,7 +2,9 @@ import {
     Mål,
     MålSchema,
     Samarbeidsmål,
+    SamarbeidsmålSchema,
     Sykefraværsmål,
+    SykefraværsmålSchema,
 } from "../../domenetyper/mål";
 import { put, useSwrTemplate } from "./networkRequests";
 import { nyFlytApiBasePath } from "./paths";
@@ -10,12 +12,29 @@ import { nyFlytApiBasePath } from "./paths";
 const målPath = (orgnummer: string, saksnummer: string, samarbeidId: number) =>
     `${nyFlytApiBasePath}/virksomhet/${orgnummer}/samarbeidsperiode/${saksnummer}/samarbeid/${samarbeidId}/maal`;
 
-export const useHentMål = (
+export const useHentSykefraværsmål = (
     orgnummer: string,
     saksnummer: string,
     samarbeidId: number,
 ) =>
-    useSwrTemplate<Mål>(målPath(orgnummer, saksnummer, samarbeidId), MålSchema);
+    useSwrTemplate<Sykefraværsmål[]>(
+        `${målPath(orgnummer, saksnummer, samarbeidId)}/sykefravaersmaal`,
+        SykefraværsmålSchema.array(),
+    );
+
+// Bare saksbehandlere og superbrukere har tilgang. Uten tilgang hentes ingenting.
+export const useHentSamarbeidsmål = (
+    orgnummer: string,
+    saksnummer: string,
+    samarbeidId: number,
+    harTilgang: boolean,
+) =>
+    useSwrTemplate<Samarbeidsmål[]>(
+        harTilgang
+            ? `${målPath(orgnummer, saksnummer, samarbeidId)}/samarbeidsmaal`
+            : null,
+        SamarbeidsmålSchema.array(),
+    );
 
 export const lagreSykefraværsmål = (
     orgnummer: string,

@@ -8,10 +8,14 @@ export function Sykefraværsmåloversikt({
     sykefraværsmål,
     onÅpneDialog,
     deaktivert,
+    laster,
+    feilmelding,
 }: {
     sykefraværsmål: Sykefraværsmål[];
     onÅpneDialog?: () => void;
     deaktivert: boolean;
+    laster?: boolean;
+    feilmelding?: string;
 }) {
     const idPrefiks = React.useId();
     return (
@@ -22,6 +26,8 @@ export function Sykefraværsmåloversikt({
             harMål={sykefraværsmål.length > 0}
             onÅpneDialog={onÅpneDialog}
             deaktivert={deaktivert}
+            laster={laster}
+            feilmelding={feilmelding}
         >
             <HGrid columns={{ xs: 1, md: 2, lg: 3 }} gap="space-16">
                 {sykefraværsmål.map((m) => (

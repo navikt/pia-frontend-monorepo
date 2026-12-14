@@ -139,7 +139,7 @@ if [[ "$initialize_database" == true ]]; then
   trap 'rm -f "$dump_file"' EXIT
   curl --fail --location \
     --output "$dump_file" \
-    https://raw.githubusercontent.com/navikt/lydia-api/746c311037a3c9b1b110dd9bac529b4224fec807/scripts/db/lydia-api-container-db_localhost-2026_12_02_16_55_39-dump.sql
+    https://raw.githubusercontent.com/navikt/lydia-api/aadf6bae8b6ede586ecb3e44c47992774ad76414/scripts/db/lydia-api-container-db_localhost-2026_12_10_17_20_10-dump.sql
 
   "${compose[@]}" down -v
   "${compose[@]}" up -d postgres
