@@ -52,46 +52,11 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `fia=${names.includes("fia-arbeidsgiver-frontend")}\n`);
           ' "$selected"
 
-  build:
+  tests:
     needs: changes
     if: needs.changes.outputs.fia == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 26
-          registry-url: https://npm.pkg.github.com
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
-      - run: pnpm build:fia
-      # Tar bevarer symlinks og filrettigheter som GitHub-artefakter ellers mister.
-      - name: Archive app build output
-        run: |
-          tar -czf "$RUNNER_TEMP/fia-next-build.tar.gz" \
-            --exclude=.next/cache \
-            --exclude='*/.env*' \
-            -C apps/fia-arbeidsgiver-frontend .next
-      - name: Upload app build output
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: fia-next-build
-          path: ${{ runner.temp }}/fia-next-build.tar.gz
-          retention-days: 1
-          if-no-files-found: error
-
-  tests:
-    needs: [ changes, build ]
-    if: needs.changes.outputs.fia == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -108,13 +73,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
       - run: pnpm lint:fia
       - run: pnpm test:fia
-      - name: Download app build output
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: fia-next-build
-          path: ${{ runner.temp }}
-      - name: Restore app build output
-        run: tar -xzf "$RUNNER_TEMP/fia-next-build.tar.gz" -C apps/fia-arbeidsgiver-frontend
+      - run: pnpm build:fia
       - name: Run Playwright tests
         run: apps/fia-arbeidsgiver-frontend/scripts/e2e.sh
         timeout-minutes: 20
@@ -134,10 +93,10 @@ jobs:
 
   image:
     name: Build and push Fia image
-    needs: [build, tests]
+    needs: tests
     if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
@@ -145,13 +104,17 @@ jobs:
       image: ${{ steps.docker-push.outputs.image }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - name: Download app build output
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          name: fia-next-build
-          path: ${{ runner.temp }}
-      - name: Restore app build output
-        run: tar -xzf "$RUNNER_TEMP/fia-next-build.tar.gz" -C apps/fia-arbeidsgiver-frontend
+          node-version: 26
+          registry-url: https://npm.pkg.github.com
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter fia-arbeidsgiver-frontend...
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
+      - run: pnpm build:fia
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build and push image
@@ -236,7 +199,7 @@ jobs:
   # Gir en entydig sluttsjekk for «Require status checks to pass» i GitHub-innstillingene.
   ci:
     name: CI fia-arbeidsgiver-frontend
-    needs: [changes, build, tests]
+    needs: [changes, tests]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -248,7 +211,6 @@ jobs:
             ${{ needs.changes.result == 'success' &&
                 (needs.changes.outputs.fia == 'false' ||
                  (needs.changes.outputs.fia == 'true' &&
-                  needs.build.result == 'success' &&
                   needs.tests.result == 'success')) }}
         run: |
           if [ "$CI_PASSED" != "true" ]; then
@@ -259,7 +221,7 @@ jobs:
   deploy-branch-to-dev:
     name: Deploy Fia branch to dev-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/security-minors-2026-12-10'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/fix/security-minors-2026-12-10' || github.ref == 'refs/heads/ci/no-next-build-artifacts')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
