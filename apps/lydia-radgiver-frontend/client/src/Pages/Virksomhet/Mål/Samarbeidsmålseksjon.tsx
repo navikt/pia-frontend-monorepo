@@ -1,5 +1,5 @@
 import React from "react";
-import { BodyShort, Box, Heading, VStack } from "@navikt/ds-react";
+import { Box, Heading, VStack } from "@navikt/ds-react";
 import { IASak } from "../../../domenetyper/domenetyper";
 import { Lagringsfeil } from "./Lagringsfeil";
 import { MålDialog } from "./MålDialog";
@@ -281,10 +281,7 @@ export function Samarbeidsmålseksjon({
                                 ref={samarbeidsmålListeRef}
                                 tabIndex={-1}
                             >
-                                Mål for samarbeidet
-                                <BodyShort as="span" visuallyHidden>
-                                    mål som er lagt til
-                                </BodyShort>
+                                Lagrede mål
                             </Heading>
                             <VStack gap="space-12">
                                 {samarbeidsmål.map((m) => (
