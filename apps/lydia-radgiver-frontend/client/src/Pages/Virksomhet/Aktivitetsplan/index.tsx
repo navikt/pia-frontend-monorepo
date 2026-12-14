@@ -9,21 +9,27 @@ import {
     BodyLong,
     BodyShort,
     Box,
+    Button,
     Heading,
     HStack,
     ProgressBar,
     Tag,
+    Tooltip,
     VStack,
 } from "@navikt/ds-react";
 import { erSammeDato, lokalDato } from "../../../util/dato";
 import styles from "./aktivitetsplan.module.scss";
 import { useId, useMemo } from "react";
 import { sammenlignFlere, sammenlignPå } from "../../../util/sortering";
+import { QuestionmarkCircleIcon } from "@navikt/aksel-icons";
 
 type SalesforceAktiviteterProps = {
     iaSak: IASak;
     samarbeid: IaSakProsess;
 };
+
+const hvisFinnes = <U, T>(ting: U | null | undefined, f: (u: U) => T) =>
+    ting === null || ting === undefined ? null : f(ting);
 
 export default function Aktivitetsplan({
     iaSak,
@@ -56,11 +62,24 @@ export default function Aktivitetsplan({
     const sisteMøte = sorterteMøter[0];
     return (
         <Box paddingBlock={"space-24"}>
-            <Heading id={aktivitetsoverskriftId} level={"3"} size={"medium"}>
-                Aktiviteter
-            </Heading>
+            <HStack gap={"space-4"}>
+                <Heading
+                    id={aktivitetsoverskriftId}
+                    level={"3"}
+                    size={"medium"}
+                >
+                    Aktiviteter
+                </Heading>
+                <Tooltip content="Alle møter i samarbeidet importeres automatisk fra Salesforce">
+                    <Button
+                        size={"small"}
+                        variant={"tertiary-neutral"}
+                        icon={<QuestionmarkCircleIcon aria-hidden />}
+                    />
+                </Tooltip>
+            </HStack>
             <BodyLong>
-                Her er en oversikt over alle registrerte møter i Salesforce
+                Her vises alle planlagte og gjennomførte møter i samarbeidet
             </BodyLong>
             <Box
                 as="section"
@@ -94,7 +113,7 @@ export default function Aktivitetsplan({
                             <ProgressBar
                                 value={gjennomførteMøter}
                                 valueMax={totaltAntallMøter}
-                                size="small"
+                                size="large"
                                 aria-labelledby="progress-bar-label-small"
                             />
                             <HStack justify={"space-between"}>
@@ -108,6 +127,7 @@ export default function Aktivitetsplan({
                                     <th scope="col">Emne</th>
                                     <th scope={"col"}>Dato</th>
                                     <th scope={"col"}>Status</th>
+                                    <th scope={"col"}>Rådgiver</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -125,11 +145,18 @@ export default function Aktivitetsplan({
                                             </span>
                                         </td>
                                         <td>
-                                            {
-                                                <StatusTag
-                                                    status={møte.møteStatus}
-                                                />
-                                            }
+                                            <StatusTag
+                                                status={møte.møteStatus}
+                                            />
+                                        </td>
+                                        <td>
+                                            {møte.rådgiver?.navn ??
+                                                hvisFinnes(
+                                                    møte.rådgiver?.navIdent,
+                                                    (u) =>
+                                                        `${u} (mangler navn)`,
+                                                ) ??
+                                                "–––"}
                                         </td>
                                     </tr>
                                 ))}
