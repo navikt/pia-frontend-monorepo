@@ -132,6 +132,7 @@ I `docker-compose.yaml`, under `JSON_CONFIG`, ligger det et felt `"groups"`. For
 i arrayet med `"enlesetilgangGroupId"`. For saksbehandlertilgang, bytt til `"ensaksbehandlerGroupId"`.
 Husk å ikke commite endringen din.
 
+### Teste med to ulike tilganger samtidig
 Følg stegene under for å teste tilgangskontrollen lokalt med ulike brukerroller, her superbruker og lesebruker.
 
 1. Sett `"groups": ["ensuperbrukerGroupId"]` i `docker-compose.yaml` og start appen med `with-github-packages ./run.sh`. Logg inn som superbruker.
