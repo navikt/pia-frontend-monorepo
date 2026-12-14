@@ -30,7 +30,6 @@ import {
 import AdministrerSamarbeid from "./AdministrerSamarbeid";
 import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
-import { erIDev } from "../../components/Dekoratør/Dekoratør";
 import MålInnhold from "./Mål";
 import Aktivitetsplan from "./Aktivitetsplan";
 
@@ -259,7 +258,7 @@ function Samarbeidsinnhold({
                 {iaSak && (
                     <Tabs.Tab value="kartlegging" label="Kartlegginger" />
                 )}
-                {iaSak && erIDev && (
+                {iaSak && (
                     <Tabs.Tab
                         value="maal-og-aktiviteter"
                         label="Mål og aktiviteter"
@@ -280,22 +279,17 @@ function Samarbeidsinnhold({
                     gjeldendeSamarbeid={valgtSamarbeid}
                 />
             </Tabs.Panel>
-            {erIDev && (
-                <Tabs.Panel value="maal-og-aktiviteter">
-                    {iaSak && (
-                        <>
-                            <MålInnhold
-                                iaSak={iaSak}
-                                samarbeid={valgtSamarbeid}
-                            />
-                            <Aktivitetsplan
-                                iaSak={iaSak}
-                                samarbeid={valgtSamarbeid}
-                            />
-                        </>
-                    )}
-                </Tabs.Panel>
-            )}
+            <Tabs.Panel value="maal-og-aktiviteter">
+                {iaSak && (
+                    <>
+                        <MålInnhold iaSak={iaSak} samarbeid={valgtSamarbeid} />
+                        <Aktivitetsplan
+                            iaSak={iaSak}
+                            samarbeid={valgtSamarbeid}
+                        />
+                    </>
+                )}
+            </Tabs.Panel>
         </Tabs>
     );
 }
