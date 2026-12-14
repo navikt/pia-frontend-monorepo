@@ -205,7 +205,7 @@ const fyllUtMål = (
     fireEvent.change(within(skjema).getByLabelText(/^Mål \(/), {
         target: { value: mål },
     });
-    fireEvent.change(within(skjema).getByLabelText("Når skal målet nås?"), {
+    fireEvent.change(within(skjema).getByLabelText("Når?"), {
         target: { value: frist },
     });
     fireEvent.click(leggTil);
@@ -439,9 +439,9 @@ describe("MålFane", () => {
         const dialog = await åpneSamarbeidsdialog();
 
         expect(within(dialog).getByText(KI_INFORMASJON)).toBeVisible();
-        expect(within(dialog).getByLabelText("Legg til mål")).toHaveAccessibleDescription(
-            expect.stringContaining(KI_INFORMASJON),
-        );
+        expect(
+            within(dialog).getByLabelText("Legg til mål"),
+        ).toHaveAccessibleDescription(expect.stringContaining(KI_INFORMASJON));
         skrivOgLagreSamarbeidsmål(dialog, "Ola skal tilbake i jobb");
 
         expect(

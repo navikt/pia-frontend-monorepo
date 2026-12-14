@@ -2,21 +2,22 @@ import React from "react";
 import {
     DatePicker,
     HGrid,
+    Label,
     Select,
     TextField,
     useDatepicker,
-    VStack,
 } from "@navikt/ds-react";
 import {
     enhet,
     fristgrenser,
+    skjemaId,
+    Sykefraværsmåltype,
     SYKEFRAVÆRSMÅLTYPE_NAVN,
     SYKEFRAVÆRSMÅLTYPER,
-    Sykefraværsmåltype,
-    skjemaId,
     Sykefraværsmålutkast,
     Valideringsfeil,
 } from "./målskjema";
+import styles from "./mål.module.scss";
 
 export function SykefraværsmålFelter({
     utkast,
@@ -50,23 +51,31 @@ export function SykefraværsmålFelter({
         <>
             <TextField
                 id={skjemaId(idPrefiks, "nåværende")}
-                label={`Nåværende (${måleenhet})`}
+                label={
+                    <Label
+                        className={styles.noWrap}
+                    >{`Nåværende (${måleenhet})`}</Label>
+                }
                 size={størrelse}
                 inputMode="decimal"
                 autoComplete="off"
                 value={utkast.nåværende}
                 onChange={(e) => oppdater({ nåværende: e.target.value })}
-                error={feil.nåværende}
+                error={!!feil.nåværende}
             />
             <TextField
                 id={skjemaId(idPrefiks, "mål")}
-                label={`Mål (${måleenhet})`}
+                label={
+                    <Label
+                        className={styles.noWrap}
+                    >{`Mål (${måleenhet})`}</Label>
+                }
                 size={størrelse}
                 inputMode="decimal"
                 autoComplete="off"
                 value={utkast.mål}
                 onChange={(e) => oppdater({ mål: e.target.value })}
-                error={feil.mål}
+                error={!!feil.mål}
             />
         </>
     );
@@ -76,27 +85,30 @@ export function SykefraværsmålFelter({
             <DatePicker.Input
                 {...inputProps}
                 id={skjemaId(idPrefiks, "frist")}
-                label="Når skal målet nås?"
+                label="Når?"
                 size={størrelse}
-                error={feil.frist}
+                error={!!feil.frist}
             />
         </DatePicker>
     );
 
     return (
-        <VStack gap={kompakt ? "space-12" : "space-16"}>
+        <HGrid
+            columns={kompakt ? 2 : "max-content auto auto auto"}
+            gap={"space-12"}
+            align={"end"}
+        >
             {visType && (
                 <Select
                     id={skjemaId(idPrefiks, "type")}
                     label="Type sykefravær"
-                    size={størrelse}
                     value={utkast.type}
                     onChange={(e) =>
                         oppdater({
                             type: e.target.value as Sykefraværsmåltype | "",
                         })
                     }
-                    error={feil.type}
+                    error={!!feil.type}
                 >
                     <option value="">Velg type sykefravær</option>
                     {SYKEFRAVÆRSMÅLTYPER.map((type) => {
@@ -111,19 +123,8 @@ export function SykefraværsmålFelter({
                     })}
                 </Select>
             )}
-            {kompakt ? (
-                <>
-                    <HGrid columns={2} gap="space-12">
-                        {verdifelter}
-                    </HGrid>
-                    {datofelt}
-                </>
-            ) : (
-                <HGrid columns={{ xs: 1, md: 3 }} gap="space-16" align="start">
-                    {verdifelter}
-                    {datofelt}
-                </HGrid>
-            )}
-        </VStack>
+            {verdifelter}
+            {datofelt}
+        </HGrid>
     );
 }
