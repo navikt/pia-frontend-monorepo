@@ -1,4 +1,5 @@
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -9,7 +10,7 @@ import "@testing-library/jest-dom";
 import { axe } from "jest-axe";
 import { SWRConfig } from "swr";
 import MålInnhold from "./index";
-import { FEILMELDINGER } from "./målskjema";
+import { BEKREFT_LUKK_MED_ULAGREDE, FEILMELDINGER } from "./målskjema";
 import { IASak } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import { Mål } from "../../../domenetyper/mål";
@@ -75,6 +76,7 @@ let nesteId: number;
 let sjekk: jest.SpiedFunction<
     typeof personopplysningssjekk.sjekkPersonopplysninger
 >;
+let bekreftLukk: jest.SpiedFunction<typeof window.confirm>;
 
 const svar = (status: number, body: unknown) =>
     Promise.resolve({
@@ -195,6 +197,9 @@ const leggTilSykefraværsmålKnapp = (dialog: HTMLElement) =>
 const lukkKnapp = (dialog: HTMLElement) =>
     within(dialog).getAllByRole("button", { name: "Lukk" }).at(-1)!;
 
+const kryssKnapp = (dialog: HTMLElement) =>
+    within(dialog).getAllByRole("button", { name: "Lukk" })[0];
+
 const kortMedFelt = (felt: HTMLElement) =>
     felt.closest(".aksel-box") as HTMLElement;
 
@@ -230,6 +235,21 @@ const fyllUtMål = (
 const ventPåLukketDialog = () =>
     waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+const tregLagring = () => {
+    const ventende: (() => void)[] = [];
+    global.fetch = jest.fn((url: string, init?: RequestInit) =>
+        init?.method === "PUT"
+            ? new Promise((resolve) =>
+                  ventende.push(() => resolve(falskBackend(url, init))),
+              )
+            : falskBackend(url, init),
+    ) as unknown as typeof fetch;
+    return {
+        lagringSendt: () => waitFor(() => expect(ventende).toHaveLength(1)),
+        svarPåLagring: () => act(async () => ventende.shift()?.()),
+    };
+};
+
 const leggTilSamarbeidsmålKnapp = (dialog: HTMLElement) =>
     within(dialog).getByRole("button", {
         name: "Lagre",
@@ -256,6 +276,51 @@ const BEKREFTELSE =
 const KI_INFORMASJON =
     "Når du lagrer, bruker vi KI til å sjekke at teksten ikke inneholder personopplysninger";
 
+const tallfunn: personopplysningssjekk.PersonopplysningssjekkResultat = {
+    ...ingenFunn,
+    kanInneholdePersonopplysninger: true,
+    inneholderTall: true,
+};
+
+const ventendeSjekk = () => {
+    let løs: (
+        resultat: personopplysningssjekk.PersonopplysningssjekkResultat,
+    ) => void = () => {};
+    sjekk.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                løs = resolve;
+            }),
+    );
+    return (resultat: personopplysningssjekk.PersonopplysningssjekkResultat) =>
+        act(async () => løs(resultat));
+};
+
+const redigerSamarbeidsmålkort = (dialog: HTMLElement, mål: string) => {
+    fireEvent.click(
+        within(dialog).getByRole("button", {
+            name: "Rediger",
+            description: mål,
+        }),
+    );
+    return within(dialog).getByLabelText("Endre mål");
+};
+
+const endreOgLagreSamarbeidsmålkort = (felt: HTMLElement, tekst: string) => {
+    fireEvent.change(felt, { target: { value: tekst } });
+    fireEvent.click(
+        within(kortMedFelt(felt)).getByRole("button", { name: "Lagre" }),
+    );
+};
+
+const lagretMedToSamarbeidsmål: Mål = {
+    sykefraværsmål: [],
+    samarbeidsmål: [
+        { id: 7, mål: "Bedre dialog", lagretMedKiAdvarsel: false },
+        { id: 8, mål: "Færre fravær", lagretMedKiAdvarsel: false },
+    ],
+};
+
 describe("MålFane", () => {
     beforeAll(() => {
         (
@@ -276,6 +341,7 @@ describe("MålFane", () => {
         mockRolle = "Saksbehandler";
         nesteId = 100;
         global.fetch = jest.fn(falskBackend) as unknown as typeof fetch;
+        bekreftLukk = jest.spyOn(window, "confirm").mockReturnValue(false);
     });
 
     test("viser tom tilstand", async () => {
@@ -408,16 +474,15 @@ describe("MålFane", () => {
         ).not.toBeInTheDocument();
     });
 
-    test("viser feiloppsummering med lenker til feltene ved tomt skjema", async () => {
+    test("viser feilmelding ved feltet og flytter fokus dit ved tomt skjema", async () => {
         const dialog = await åpneSykefraværsdialog();
 
         fireEvent.click(leggTilSykefraværsmålKnapp(dialog));
 
-        const lenke = await within(dialog).findByRole("link", {
-            name: "Velg en sykefraværsmåltype.",
-        });
         const felt = within(dialog).getByLabelText("Type sykefravær");
-        expect(lenke).toHaveAttribute("href", `#${felt.id}`);
+        await waitFor(() => expect(felt).toHaveFocus());
+        expect(felt).toHaveAccessibleDescription(FEILMELDINGER.manglerType);
+        expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
     });
 
     test("avviser frist før dagens dato", async () => {
@@ -426,9 +491,7 @@ describe("MålFane", () => {
         fyllUtMål(dialog, "KORTTIDSFRAVÆR", "6,5", "4", "01.01.2020");
 
         expect(
-            await within(dialog).findByRole("link", {
-                name: FEILMELDINGER.frist,
-            }),
+            await within(dialog).findByText(FEILMELDINGER.frist),
         ).toBeInTheDocument();
     });
 
@@ -467,6 +530,7 @@ describe("MålFane", () => {
         fireEvent.click(lukkKnapp(samarbeidsdialog));
         await ventPåLukketDialog();
 
+        expect(bekreftLukk).not.toHaveBeenCalled();
         expect(
             screen.queryByText(SAMARBEIDSBESKRIVELSE),
         ).not.toBeInTheDocument();
@@ -900,6 +964,103 @@ describe("MålFane", () => {
         );
     });
 
+    test("låser Rediger på andre samarbeidsmål mens et redigert mål sjekkes og lagres", async () => {
+        const svarPåSjekkA = ventendeSjekk();
+        lagret = lagretMedToSamarbeidsmål;
+        const dialog = await redigerSamarbeidsmål();
+        const redigerB = within(dialog).getByRole("button", {
+            name: "Rediger",
+            description: "Færre fravær",
+        });
+
+        endreOgLagreSamarbeidsmålkort(
+            redigerSamarbeidsmålkort(dialog, "Bedre dialog"),
+            "Bedre dialog med ledelsen",
+        );
+        expect(redigerB).toBeDisabled();
+        expect(
+            within(dialog).getByRole("button", {
+                name: "Slett",
+                description: "Færre fravær",
+            }),
+        ).toBeEnabled();
+
+        await svarPåSjekkA(ingenFunn);
+        await waitFor(() => expect(redigerB).toBeEnabled());
+        expect(lagreKall).toHaveLength(1);
+    });
+
+    test("opphever låsen på Rediger når sjekken av et redigert mål finner personopplysninger", async () => {
+        const svarPåSjekkA = ventendeSjekk();
+        lagret = lagretMedToSamarbeidsmål;
+        const dialog = await redigerSamarbeidsmål();
+        const redigerB = within(dialog).getByRole("button", {
+            name: "Rediger",
+            description: "Færre fravær",
+        });
+
+        const feltA = redigerSamarbeidsmålkort(dialog, "Bedre dialog");
+        endreOgLagreSamarbeidsmålkort(feltA, "Ring 12345678");
+        expect(redigerB).toBeDisabled();
+
+        await svarPåSjekkA(tallfunn);
+
+        expect(
+            await within(kortMedFelt(feltA)).findByRole("button", {
+                name: "Lagre likevel",
+            }),
+        ).toBeInTheDocument();
+        expect(redigerB).toBeEnabled();
+        expect(lagreKall).toHaveLength(0);
+    });
+
+    test("beholder et nytt samarbeidsmål som lagres mens et redigert mål sjekkes", async () => {
+        const svarPåSjekkA = ventendeSjekk();
+        lagret = lagretMedToSamarbeidsmål;
+        const dialog = await redigerSamarbeidsmål();
+
+        endreOgLagreSamarbeidsmålkort(
+            redigerSamarbeidsmålkort(dialog, "Bedre dialog"),
+            "Bedre dialog med ledelsen",
+        );
+        await leggTilSamarbeidsmål(dialog, "Flere medarbeidersamtaler");
+        await svarPåSjekkA(ingenFunn);
+
+        await waitFor(() => expect(lagreKall).toHaveLength(2));
+        expect(lagret.samarbeidsmål.map((m) => m.mål)).toEqual([
+            "Bedre dialog med ledelsen",
+            "Færre fravær",
+            "Flere medarbeidersamtaler",
+        ]);
+    });
+
+    test("beholder endringen i et redigert samarbeidsmål når et nytt mål lagres etterpå", async () => {
+        const svarPåSjekkA = ventendeSjekk();
+        const svarPåSjekkNytt = ventendeSjekk();
+        lagret = lagretMedToSamarbeidsmål;
+        const dialog = await redigerSamarbeidsmål();
+
+        endreOgLagreSamarbeidsmålkort(
+            redigerSamarbeidsmålkort(dialog, "Bedre dialog"),
+            "Bedre dialog med ledelsen",
+        );
+        skrivOgLagreSamarbeidsmål(dialog, "Flere medarbeidersamtaler");
+        await svarPåSjekkA(ingenFunn);
+        await waitFor(() =>
+            expect(
+                within(dialog).queryByLabelText("Endre mål"),
+            ).not.toBeInTheDocument(),
+        );
+        await svarPåSjekkNytt(ingenFunn);
+
+        await waitFor(() => expect(lagreKall).toHaveLength(2));
+        expect(lagret.samarbeidsmål.map((m) => m.mål)).toEqual([
+            "Bedre dialog med ledelsen",
+            "Færre fravær",
+            "Flere medarbeidersamtaler",
+        ]);
+    });
+
     test("Lukk stopper når et samarbeidsmål er under redigering", async () => {
         lagret = {
             sykefraværsmål: [],
@@ -917,47 +1078,9 @@ describe("MålFane", () => {
         );
         fireEvent.click(lukkKnapp(dialog));
 
-        const lenke = await within(dialog).findByRole("link", {
-            name: FEILMELDINGER.ulagretEndringSamarbeidsmål,
-        });
-        expect(lenke).toHaveAttribute(
-            "href",
-            `#${within(dialog).getByLabelText("Endre mål").id}`,
-        );
-        expect(lagreKall).toHaveLength(0);
-    });
-
-    test("ber om Lagre likevel når et samarbeidsmål med personopplysninger er under redigering", async () => {
-        sjekk.mockResolvedValue({
-            ...ingenFunn,
-            kanInneholdePersonopplysninger: true,
-        });
-        lagret = {
-            sykefraværsmål: [],
-            samarbeidsmål: [
-                { id: 7, mål: "Bedre dialog", lagretMedKiAdvarsel: false },
-            ],
-        };
-        const dialog = await redigerSamarbeidsmål();
-
-        fireEvent.click(
-            within(dialog).getByRole("button", {
-                name: "Rediger",
-                description: "Bedre dialog",
-            }),
-        );
-        const felt = within(dialog).getByLabelText("Endre mål");
-        const kort = kortMedFelt(felt);
-        fireEvent.change(felt, { target: { value: "Ring Ola" } });
-        fireEvent.click(within(kort).getByRole("button", { name: "Lagre" }));
-        await within(kort).findByRole("button", { name: "Lagre likevel" });
-        fireEvent.click(lukkKnapp(dialog));
-
-        expect(
-            await within(dialog).findByRole("link", {
-                name: FEILMELDINGER.ulagretEndringSamarbeidsmålMedPersonopplysninger,
-            }),
-        ).toHaveAttribute("href", `#${felt.id}`);
+        expect(bekreftLukk).toHaveBeenCalledWith(BEKREFT_LUKK_MED_ULAGREDE);
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(within(dialog).getByLabelText("Endre mål")).toBeInTheDocument();
         expect(lagreKall).toHaveLength(0);
     });
 
@@ -1041,33 +1164,124 @@ describe("MålFane", () => {
         fireEvent.change(felt, { target: { value: "Bedre dialog" } });
         fireEvent.click(lukkKnapp(dialog));
 
-        const lenke = await within(dialog).findByRole("link", {
-            name: FEILMELDINGER.ulagretSamarbeidsmål,
-        });
-        expect(lenke).toHaveAttribute("href", `#${felt.id}`);
+        expect(bekreftLukk).toHaveBeenCalledWith(BEKREFT_LUKK_MED_ULAGREDE);
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(felt).toHaveValue("Bedre dialog");
+        expect(felt).not.toHaveAttribute("aria-invalid", "true");
         expect(lagreKall).toHaveLength(0);
     });
 
-    test("ber om Lagre likevel når et nytt samarbeidsmål med personopplysninger ikke er lagt til", async () => {
-        sjekk.mockResolvedValue({
-            ...ingenFunn,
-            kanInneholdePersonopplysninger: true,
-        });
+    test("krysset lukker uten å lagre når brukeren bekrefter", async () => {
+        bekreftLukk.mockReturnValue(true);
         const dialog = await åpneSamarbeidsdialog();
 
-        skrivOgLagreSamarbeidsmål(dialog, "Ola skal tilbake i jobb");
-        await within(dialog).findByRole("button", { name: "Lagre likevel" });
-        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.change(within(dialog).getByLabelText(SAMARBEIDSFELT), {
+            target: { value: "Bedre dialog" },
+        });
+        fireEvent.click(kryssKnapp(dialog));
 
-        expect(
-            await within(dialog).findByRole("link", {
-                name: FEILMELDINGER.ulagretSamarbeidsmålMedPersonopplysninger,
-            }),
-        ).toHaveAttribute(
-            "href",
-            `#${within(dialog).getByLabelText(SAMARBEIDSFELT).id}`,
-        );
+        expect(bekreftLukk).toHaveBeenCalledWith(BEKREFT_LUKK_MED_ULAGREDE);
+        await ventPåLukketDialog();
         expect(lagreKall).toHaveLength(0);
+    });
+
+    test("kan ikke lukke samarbeidsdialogen mens KI-sjekken av et nytt mål pågår", async () => {
+        sjekk.mockReturnValue(new Promise(() => {}));
+        bekreftLukk.mockReturnValue(true);
+        const dialog = await åpneSamarbeidsdialog();
+
+        skrivOgLagreSamarbeidsmål(dialog, "Bedre dialog");
+        await waitFor(() => expect(sjekk).toHaveBeenCalled());
+        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
+        fireEvent.keyDown(dialog, { key: "Escape" });
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    test("krysset lukker ikke mens KI-sjekken av et redigert samarbeidsmål pågår", async () => {
+        sjekk.mockReturnValue(new Promise(() => {}));
+        bekreftLukk.mockReturnValue(true);
+        lagret = {
+            sykefraværsmål: [],
+            samarbeidsmål: [
+                { id: 7, mål: "Bedre dialog", lagretMedKiAdvarsel: false },
+            ],
+        };
+        const dialog = await redigerSamarbeidsmål();
+
+        fireEvent.click(
+            within(dialog).getByRole("button", {
+                name: "Rediger",
+                description: "Bedre dialog",
+            }),
+        );
+        const felt = within(dialog).getByLabelText("Endre mål");
+        fireEvent.change(felt, { target: { value: "Færre fravær" } });
+        fireEvent.click(
+            within(kortMedFelt(felt)).getByRole("button", { name: "Lagre" }),
+        );
+        await waitFor(() => expect(sjekk).toHaveBeenCalled());
+        fireEvent.click(kryssKnapp(dialog));
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    test("kan ikke lukke samarbeidsdialogen før lagringen er ferdig", async () => {
+        const { lagringSendt, svarPåLagring } = tregLagring();
+        bekreftLukk.mockReturnValue(true);
+        const dialog = await åpneSamarbeidsdialog();
+
+        skrivOgLagreSamarbeidsmål(dialog, "Bedre dialog");
+        await lagringSendt();
+        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
+        fireEvent.keyDown(dialog, { key: "Escape" });
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+        await svarPåLagring();
+        await waitFor(() =>
+            expect(within(dialog).getByLabelText(SAMARBEIDSFELT)).toHaveValue(
+                "",
+            ),
+        );
+        fireEvent.click(lukkKnapp(dialog));
+        await ventPåLukketDialog();
+        expect(lagreKall).toEqual([
+            {
+                samarbeidsmål: [
+                    { mål: "Bedre dialog", lagretMedKiAdvarsel: false },
+                ],
+            },
+        ]);
+    });
+
+    test("kan ikke lukke sykefraværsdialogen før lagringen er ferdig", async () => {
+        const { lagringSendt, svarPåLagring } = tregLagring();
+        bekreftLukk.mockReturnValue(true);
+        const dialog = await åpneSykefraværsdialog();
+
+        fyllUtMål(dialog, "KORTTIDSFRAVÆR", "6", "4");
+        await lagringSendt();
+        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
+        fireEvent.keyDown(dialog, { key: "Escape" });
+
+        expect(bekreftLukk).not.toHaveBeenCalled();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+        await svarPåLagring();
+        await within(dialog).findByRole("heading", {
+            name: "Mål for sykefraværet mål som er lagt til",
+            level: 3,
+        });
+        fireEvent.click(lukkKnapp(dialog));
+        await ventPåLukketDialog();
+        expect(lagreKall).toHaveLength(1);
     });
 
     test("Lukk stopper når sykefraværsskjemaet er utfylt men ikke lagt til", async () => {
@@ -1080,22 +1294,10 @@ describe("MålFane", () => {
         fireEvent.change(typefelt, { target: { value: "KORTTIDSFRAVÆR" } });
         fireEvent.click(lukkKnapp(dialog));
 
-        const lenke = await within(dialog).findByRole("link", {
-            name: FEILMELDINGER.ulagretNyttSykefraværsmål,
-        });
-        expect(lenke).toHaveAttribute("href", `#${typefelt.id}`);
-        expect(lagreKall).toHaveLength(0);
+        expect(bekreftLukk).toHaveBeenCalledWith(BEKREFT_LUKK_MED_ULAGREDE);
         expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-        fireEvent.change(within(skjema).getByLabelText(/^Mål \(/), {
-            target: { value: "4" },
-        });
-
-        expect(
-            within(dialog).queryByRole("link", {
-                name: FEILMELDINGER.ulagretNyttSykefraværsmål,
-            }),
-        ).not.toBeInTheDocument();
+        expect(typefelt).toHaveValue("KORTTIDSFRAVÆR");
+        expect(lagreKall).toHaveLength(0);
     });
 
     test("dialogene og oversikten har ingen axe-brudd", async () => {
@@ -1236,7 +1438,7 @@ describe("MålFane", () => {
         expect(lagreKall).toHaveLength(0);
     });
 
-    test("Lukk stopper når et sykefraværsmålkort er i redigering", async () => {
+    test("krysset stopper når et sykefraværsmålkort er i redigering", async () => {
         lagret = {
             sykefraværsmål: [
                 {
@@ -1256,12 +1458,12 @@ describe("MålFane", () => {
                 description: "Korttidsfravær",
             }),
         );
-        fireEvent.click(lukkKnapp(dialog));
+        fireEvent.click(kryssKnapp(dialog));
 
+        expect(bekreftLukk).toHaveBeenCalledWith(BEKREFT_LUKK_MED_ULAGREDE);
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
         expect(
-            await within(dialog).findByRole("link", {
-                name: FEILMELDINGER.ulagretEndringSykefraværsmål,
-            }),
+            sykefraværskortIRedigering(dialog, "Korttidsfravær"),
         ).toBeInTheDocument();
         expect(lagreKall).toHaveLength(0);
     });

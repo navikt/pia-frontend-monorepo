@@ -60,31 +60,18 @@ export function fristgrenser(idag = new Date()) {
 }
 
 export const FEILMELDINGER = {
-    manglerType: "Velg en sykefraværsmåltype.",
+    manglerType: "Velg type sykefravær.",
     duplikatType: "Det finnes allerede et mål for denne sykefraværsmåltypen.",
-    nåværendeProsent:
-        "Oppgi dagens fravær som et tall mellom 0 og 100, med høyst to desimaler.",
-    målProsent:
-        "Oppgi målet som et tall mellom 0 og 100, med høyst to desimaler.",
-    nåværendeDagsverk:
-        "Oppgi dagens antall tapte dagsverk som et tall mellom 0 og 99 999 999,99, med høyst to desimaler.",
-    målDagsverk:
-        "Oppgi målet i dagsverk som et tall mellom 0 og 99 999 999,99, med høyst to desimaler.",
-    frist: `Velg en dato fra og med i dag til og med 31.12.${fristgrenser().til.getFullYear()}, eller skriv datoen som dd.mm.åååå.`,
+    nåværendeProsent: "Oppgi dagens fravær i prosent.",
+    målProsent: "Oppgi målet i prosent.",
+    nåværendeDagsverk: "Oppgi dagens tapte dagsverk som et tall.",
+    målDagsverk: "Oppgi målet i tapte dagsverk som et tall.",
+    frist: `Velg en dato fra i dag til og med ${fristgrenser().til.getFullYear()}.`,
     tomtSamarbeidsmål: "Skriv et mål for samarbeidet.",
-    ulagretNyttSykefraværsmål:
-        "Trykk «Lagre» under «Mål for sykefraværet» for å ta med målet, eller tøm feltene.",
-    ulagretSamarbeidsmål:
-        "Trykk «Lagre» under «Mål for samarbeidet» for å ta med målet, eller tøm feltet.",
-    ulagretSamarbeidsmålMedPersonopplysninger:
-        "Trykk «Lagre likevel» under «Mål for samarbeidet», skriv om målet eller tøm feltet.",
-    ulagretEndringSamarbeidsmål:
-        "Trykk «Lagre» i målkortet for å ta med endringen i målet, eller trykk «Avbryt».",
-    ulagretEndringSamarbeidsmålMedPersonopplysninger:
-        "Trykk «Lagre likevel» i målkortet, skriv om målet eller trykk «Avbryt».",
-    ulagretEndringSykefraværsmål:
-        "Trykk «Lagre» i målkortet for å ta med endringen i sykefraværsmålet, eller trykk «Avbryt».",
 };
+
+export const BEKREFT_LUKK_MED_ULAGREDE =
+    "Du har ulagrede endringer. Er du sikker på at du vil lukke?";
 
 export const erTapteDagsverk = (type: Sykefraværsmåltype | "") =>
     type === "TAPTE_DAGSVERK";
@@ -277,16 +264,6 @@ export const kiAdvarsel = (sjekk?: Sjekk) =>
 export const kreverBekreftelse = (sjekk?: Sjekk) =>
     sjekk?.status === "funn" || sjekk?.status === "feilet";
 
-export const ulagretSamarbeidsmålfeil = (sjekk?: Sjekk) =>
-    kreverBekreftelse(sjekk)
-        ? FEILMELDINGER.ulagretSamarbeidsmålMedPersonopplysninger
-        : FEILMELDINGER.ulagretSamarbeidsmål;
-
-export const ulagretSamarbeidskortfeil = (sjekk?: Sjekk) =>
-    kreverBekreftelse(sjekk)
-        ? FEILMELDINGER.ulagretEndringSamarbeidsmålMedPersonopplysninger
-        : FEILMELDINGER.ulagretEndringSamarbeidsmål;
-
 export const tilSamarbeidsmål = ({
     id,
     mål,
@@ -341,30 +318,6 @@ export const FELTREKKEFØLGE: Skjemafelt[] = [
     "mål",
     "frist",
 ];
-
-export interface Feillenke {
-    href: string;
-    melding: string;
-}
-
-export const tilFeillenke = (feltId: string, melding?: string): Feillenke[] =>
-    melding ? [{ href: `#${feltId}`, melding }] : [];
-
-export const tilFeillenker = (
-    feil: Valideringsfeil,
-    idPrefiks: string,
-    kontekst?: string,
-): Feillenke[] =>
-    FELTREKKEFØLGE.flatMap((felt) => {
-        const melding = feil[felt];
-        if (!melding) return [];
-        return [
-            {
-                href: `#${skjemaId(idPrefiks, felt)}`,
-                melding: kontekst ? `${kontekst}: ${melding}` : melding,
-            },
-        ];
-    });
 
 export const lagIdPrefiks = (reactId: string) =>
     `mal-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
