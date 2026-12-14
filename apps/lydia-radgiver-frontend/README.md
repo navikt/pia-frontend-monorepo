@@ -127,6 +127,11 @@ with-github-packages ./run.sh -l
 
 Flagget laster `docker-compose.local-backend.yaml` i tillegg til hovedfilen. Det bygger fra `../../../lydia-api`, uten å endre hovedfilen eller tagge det publiserte imaget. Kjør Gradle-steget igjen etter backend-endringer, og start med `with-github-packages ./run.sh -l` på nytt. Uten `-l` brukes det publiserte imaget igjen.
 
+## Endre tilgangsnivå ved lokal kjøring
+I `docker-compose.yaml`, under `JSON_CONFIG`, ligger det et felt `"groups"`. For å kjøre med lesebruker, bytt ut verdien
+i arrayet med `"enlesetilgangGroupId"`. For saksbehandlertilgang, bytt til `"ensaksbehandlerGroupId"`.
+Husk å ikke commite endringen din.
+
 ## Feilsøking
 
 ### GitHub Packages svarer 401
