@@ -33,6 +33,10 @@ import NyPlan from "./Plan/NyPlan";
 import { erIDev } from "../../components/Dekoratør/Dekoratør";
 import MålInnhold from "./Mål";
 import Aktivitetsplan from "./Aktivitetsplan";
+import {
+    erSaksbehandler,
+    useHentBrukerinformasjon,
+} from "../../api/lydia-api/bruker";
 
 interface Props {
     virksomhet: Virksomhet;
@@ -248,6 +252,9 @@ function Samarbeidsinnhold({
 
     const fane = searchParams.get("fane") ?? defaultFane;
 
+    const { data: brukerInfo } = useHentBrukerinformasjon();
+    const brukerHarTilgang = erSaksbehandler(brukerInfo);
+
     return (
         <Tabs
             value={fane}
@@ -262,7 +269,7 @@ function Samarbeidsinnhold({
                 {iaSak && erIDev && (
                     <Tabs.Tab
                         value="maal-og-aktiviteter"
-                        label="Mål og aktiviteter"
+                        label={brukerHarTilgang ? "Mål og aktiviteter" : "Mål"}
                     />
                 )}
             </Tabs.List>
@@ -288,10 +295,12 @@ function Samarbeidsinnhold({
                                 iaSak={iaSak}
                                 samarbeid={valgtSamarbeid}
                             />
-                            <Aktivitetsplan
-                                iaSak={iaSak}
-                                samarbeid={valgtSamarbeid}
-                            />
+                            {brukerHarTilgang && (
+                                <Aktivitetsplan
+                                    iaSak={iaSak}
+                                    samarbeid={valgtSamarbeid}
+                                />
+                            )}
                         </>
                     )}
                 </Tabs.Panel>
