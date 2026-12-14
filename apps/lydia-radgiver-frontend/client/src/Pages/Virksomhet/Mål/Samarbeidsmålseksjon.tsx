@@ -1,5 +1,5 @@
 import React from "react";
-import { BodyShort, Box, Heading, VStack } from "@navikt/ds-react";
+import { Box, Heading, VStack } from "@navikt/ds-react";
 import { IASak } from "../../../domenetyper/domenetyper";
 import { Feiloppsummering } from "./Feiloppsummering";
 import { Lagringsfeil } from "./Lagringsfeil";
@@ -274,8 +274,8 @@ export function Samarbeidsmålseksjon({
 
     return (
         <MålDialog
-            tittel="Mål for samarbeidet"
-            beskrivelse="Legg til mål for samarbeidet."
+            tittel="Legg til mål for samarbeidet"
+            beskrivelse="Her kan du beskrive hvilke mål dere ønsker å oppnå gjennom samarbeidet. Beskriv hvert mål så konkret som mulig og lag heller flere mål enn ett langt. Når du lagrer, bruker vi KI til å sjekke at teksten ikke inneholder personopplysninger eller annen informasjon som ikke bør lagres."
             open={open}
             onOpenChange={onOpenChange}
             onLukk={lukk}
@@ -302,11 +302,7 @@ export function Samarbeidsmålseksjon({
                 />
                 <Statusmelding status={statusmelding} />
                 {samarbeidsmål.length > 0 && (
-                    <Box
-                        borderWidth="2 0 0 0"
-                        borderColor="accent"
-                        paddingBlock="space-24 space-0"
-                    >
+                    <Box paddingBlock="space-24 space-0">
                         <VStack gap="space-16">
                             <Heading
                                 level="3"
@@ -314,10 +310,7 @@ export function Samarbeidsmålseksjon({
                                 ref={samarbeidsmålListeRef}
                                 tabIndex={-1}
                             >
-                                Mål for samarbeidet
-                                <BodyShort as="span" visuallyHidden>
-                                    mål som er lagt til
-                                </BodyShort>
+                                Lagrede mål
                             </Heading>
                             <VStack gap="space-12">
                                 {samarbeidsmål.map((m) => (

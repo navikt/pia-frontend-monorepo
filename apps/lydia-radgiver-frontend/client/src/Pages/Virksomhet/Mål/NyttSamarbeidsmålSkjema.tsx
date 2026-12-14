@@ -1,6 +1,5 @@
 import React from "react";
 import {
-    BodyShort,
     Box,
     Button,
     Heading,
@@ -8,7 +7,6 @@ import {
     Textarea,
     VStack,
 } from "@navikt/ds-react";
-import { KiSjekkinformasjon } from "./KiSjekkinformasjon";
 import {
     kreverBekreftelse,
     lagreLikevelId,
@@ -45,7 +43,6 @@ export function NyttSamarbeidsmålSkjema({
     onLagreLikevel: () => void;
 }) {
     const overskriftId = `${feltId}-overskrift`;
-    const kiInformasjonId = `${feltId}-ki-informasjon`;
     const sjekker = sjekk?.status === "sjekker";
     const visLagreLikevel = kreverBekreftelse(sjekk);
     return (
@@ -55,18 +52,19 @@ export function NyttSamarbeidsmålSkjema({
             padding={{ xs: "space-16", md: "space-24" }}
         >
             <VStack gap="space-16">
-                <Heading level="2" size="small" id={overskriftId}>
-                    <BodyShort as="span" visuallyHidden>
-                        Legg til nytt
-                    </BodyShort>
-                    Mål for samarbeidet
+                <Heading
+                    level="2"
+                    size="small"
+                    id={overskriftId}
+                    visuallyHidden
+                >
+                    Nytt mål for samarbeidet
                 </Heading>
                 <Textarea
                     ref={tekstfeltRef}
                     id={feltId}
-                    label="Legg til mål"
-                    description="Husk ingen personopplysninger."
-                    aria-describedby={kiInformasjonId}
+                    label="Beskriv målet"
+                    minRows={1}
                     maxLength={MAKS_ANTALL_TEGN_I_MÅL}
                     value={tekst}
                     error={feil}
@@ -88,6 +86,7 @@ export function NyttSamarbeidsmålSkjema({
                     {!visLagreLikevel && (
                         <Button
                             type="button"
+                            size="small"
                             onClick={onLagre}
                             loading={sjekker}
                             aria-describedby={overskriftId}
@@ -100,13 +99,13 @@ export function NyttSamarbeidsmålSkjema({
                             id={lagreLikevelId(feltId)}
                             type="button"
                             disabled={!bekreftet}
+                            size="small"
                             onClick={onLagreLikevel}
                             aria-describedby={overskriftId}
                         >
                             Lagre likevel
                         </Button>
                     )}
-                    <KiSjekkinformasjon id={kiInformasjonId} />
                 </HStack>
             </VStack>
         </Box>
