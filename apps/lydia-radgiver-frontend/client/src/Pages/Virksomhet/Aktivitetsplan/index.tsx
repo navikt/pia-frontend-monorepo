@@ -81,27 +81,6 @@ export default function Aktivitetsplan({
     );
 }
 
-function StatusTag({ status }: { status: Møtestatus }) {
-    const fellesProps = {
-        variant: "moderate",
-        size: "small",
-    } as const;
-    if (status === "PLANLAGT") {
-        return (
-            <Tag data-color={"neutral"} {...fellesProps}>
-                Planlagt
-            </Tag>
-        );
-    }
-    if (status === "GJENNOMFØRT") {
-        return (
-            <Tag data-color={"success"} {...fellesProps}>
-                Gjennomført
-            </Tag>
-        );
-    }
-}
-
 function AktivitetsplanInnhold({
     iaSak,
     samarbeid,
@@ -218,6 +197,27 @@ function AktivitetsplanInnhold({
             )}
         </Box>
     );
+}
+
+function StatusTag({ status }: { status: Møtestatus }) {
+    const fellesProps = {
+        variant: "moderate",
+        size: "small",
+    } as const;
+    if (status === "PLANLAGT") {
+        return (
+            <Tag data-color={"neutral"} {...fellesProps}>
+                Planlagt
+            </Tag>
+        );
+    }
+    if (status === "GJENNOMFØRT") {
+        return (
+            <Tag data-color={"success"} {...fellesProps}>
+                Gjennomført
+            </Tag>
+        );
+    }
 }
 
 function datoEllerDatoer(møteStart: Date, møteSlutt: Date) {
