@@ -28,6 +28,9 @@ type SalesforceAktiviteterProps = {
     samarbeid: IaSakProsess;
 };
 
+const hvisFinnes = <U, T>(ting: U | null | undefined, f: (u: U) => T) =>
+    ting === null || ting === undefined ? null : f(ting);
+
 export default function Aktivitetsplan({
     iaSak,
     samarbeid,
@@ -124,6 +127,7 @@ export default function Aktivitetsplan({
                                     <th scope="col">Emne</th>
                                     <th scope={"col"}>Dato</th>
                                     <th scope={"col"}>Status</th>
+                                    <th scope={"col"}>Rådgiver</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -141,11 +145,18 @@ export default function Aktivitetsplan({
                                             </span>
                                         </td>
                                         <td>
-                                            {
-                                                <StatusTag
-                                                    status={møte.møteStatus}
-                                                />
-                                            }
+                                            <StatusTag
+                                                status={møte.møteStatus}
+                                            />
+                                        </td>
+                                        <td>
+                                            {møte.rådgiver?.navn ??
+                                                hvisFinnes(
+                                                    møte.rådgiver?.navIdent,
+                                                    (u) =>
+                                                        `${u} (mangler navn)`,
+                                                ) ??
+                                                "–––"}
                                         </td>
                                     </tr>
                                 ))}
