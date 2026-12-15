@@ -30,8 +30,6 @@ import {
 import AdministrerSamarbeid from "./AdministrerSamarbeid";
 import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
-import MålInnhold from "./Mål";
-import Aktivitetsplan from "./Aktivitetsplan";
 import MålOgAktiviteter from "./MålOgAktiviteter";
 
 interface Props {
