@@ -120,6 +120,8 @@ jobs:
       - name: Build and push image
         id: docker-push
         uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
           team: pia
           docker_context: apps/fia-arbeidsgiver-frontend
@@ -140,7 +142,6 @@ jobs:
         with:
           image: ${{ needs.image.outputs.image }}
           team: pia
-          upload-artifact: true
 
   deploy:
     name: Deploy Fia to ${{ matrix.cluster }}-gcp
@@ -221,7 +222,7 @@ jobs:
   deploy-branch-to-dev:
     name: Deploy Fia branch to dev-gcp
     needs: [image, trivy-scan]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/no-next-build-artifacts'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/no-public-build-artifacts'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
