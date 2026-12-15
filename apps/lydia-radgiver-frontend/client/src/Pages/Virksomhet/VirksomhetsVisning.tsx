@@ -32,6 +32,7 @@ import { exhaustive } from "../../util/exhaustive_types";
 import NyPlan from "./Plan/NyPlan";
 import MålInnhold from "./Mål";
 import Aktivitetsplan from "./Aktivitetsplan";
+import MålOgAktiviteter from "./MålOgAktiviteter";
 
 interface Props {
     virksomhet: Virksomhet;
@@ -281,13 +282,10 @@ function Samarbeidsinnhold({
             </Tabs.Panel>
             <Tabs.Panel value="maal-og-aktiviteter">
                 {iaSak && (
-                    <>
-                        <MålInnhold iaSak={iaSak} samarbeid={valgtSamarbeid} />
-                        <Aktivitetsplan
-                            iaSak={iaSak}
-                            samarbeid={valgtSamarbeid}
-                        />
-                    </>
+                    <MålOgAktiviteter
+                        iaSak={iaSak}
+                        samarbeid={valgtSamarbeid}
+                    />
                 )}
             </Tabs.Panel>
         </Tabs>
