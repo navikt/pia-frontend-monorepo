@@ -254,6 +254,14 @@ Kjør lint, tester og bygg fra roten:
 
 `with-github-packages pnpm test:changes` tester logikken som velger berørte apper i [Fia-workflowen](.github/workflows/fia-arbeidsgiver-frontend.yaml) og [Lydia-workflowen](.github/workflows/lydia-radgiver-frontend.yaml). Min IA bruker [hovedworkflowen](.github/workflows/min-ia.yaml) og [branch-check-workflowen](.github/workflows/min-ia-branch-check.yaml).
 
+## Kontakt
+
+Har du spørsmål om koden eller prosjektet? [Opprett en issue på GitHub](https://github.com/navikt/pia-frontend-monorepo/issues/new) for å kontakte Team Pia. Ikke legg inn personopplysninger i issuen.
+
+### For Nav-ansatte
+
+Send interne henvendelser i `#team-pia` på Slack.
+
 ## Lisens
 
 Repoet har [MIT-lisens](LICENSE). Appene beholder sine egne lisensfiler.
