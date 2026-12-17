@@ -7,15 +7,6 @@ packages:
 # Ikonpakken bruker React uten å deklarere det som peer. Uten dette kan pnpm
 # gjenbruke en annen apps React-versjon.
 packageExtensions:
-  '@navikt/aksel-icons@8.16.2':
-    peerDependencies:
-      react: '*'
-  '@navikt/aksel-icons@8.20.0':
-    peerDependencies:
-      react: '*'
-  '@navikt/aksel-icons@8.22.1':
-    peerDependencies:
-      react: '*'
   '@navikt/aksel-icons@8.24.0':
     peerDependencies:
       react: '*'
