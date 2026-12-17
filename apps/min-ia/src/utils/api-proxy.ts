@@ -3,10 +3,6 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { proxyApiRouteRequest } from "@navikt/next-api-proxy";
 import { exchangeIdportenSubjectToken, isInvalidToken } from "./tokenx-utils";
 
-function anonymizeOrgnr(path: string): string {
-  return path.replace(/\d{9}/g, "*********");
-}
-
 export default async function proxyRequestWithTokenExchange(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -38,14 +34,10 @@ export default async function proxyRequestWithTokenExchange(
       bearerToken: newAuthToken,
       https: useHttps,
     });
-    
-    backendLogger.info(
-      `Proxy request succeeded. Hostname: ${hostname}, Path: ${anonymizeOrgnr(path)}, Status: ${res.statusCode}`,
-    );
+
+    backendLogger.info({ statusCode: res.statusCode }, "Proxy request succeeded");
   } catch (error) {
-    backendLogger.error(
-      `Proxy request failed. Hostname: ${hostname}, Path: ${anonymizeOrgnr(path)}, Error: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    backendLogger.error("Proxy request failed");
     throw error;
   }
 }
