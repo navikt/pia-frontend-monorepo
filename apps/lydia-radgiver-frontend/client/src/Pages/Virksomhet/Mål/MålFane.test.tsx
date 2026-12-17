@@ -70,6 +70,7 @@ const ingenFunn: personopplysningssjekk.PersonopplysningssjekkResultat = {
 let lagret: Mål;
 let lagreKall: Partial<Mål>[];
 let lagringFeiler: boolean;
+let svarMedBeggeListene: boolean;
 let hentingFeiler: string[];
 let hentKall: string[];
 let nesteId: number;
@@ -116,7 +117,14 @@ const falskBackend = (url: string, init?: RequestInit) => {
         lagreKall.push({ samarbeidsmål: body });
         lagret = { ...lagret, samarbeidsmål: body.map(medId) };
     }
-    return svar(200, lagret);
+    // Midlertidig: lydia-api før #367 svarer med begge listene.
+    if (svarMedBeggeListene) return svar(200, lagret);
+    return svar(
+        200,
+        url === SYKEFRAVÆRSMÅL_URL
+            ? lagret.sykefraværsmål
+            : lagret.samarbeidsmål,
+    );
 };
 
 const visSide = (iaSak: IASak = testIaSak) =>
@@ -336,6 +344,7 @@ describe("MålFane", () => {
         lagret = { sykefraværsmål: [], samarbeidsmål: [] };
         lagreKall = [];
         lagringFeiler = false;
+        svarMedBeggeListene = false;
         hentingFeiler = [];
         hentKall = [];
         mockRolle = "Saksbehandler";
@@ -567,6 +576,34 @@ describe("MålFane", () => {
         expect(within(sykefraværskort).getByText("6,5 %")).toBeInTheDocument();
         expect(
             within(sykefraværskort).getByText(`31.12.${nesteÅr}`),
+        ).toBeInTheDocument();
+        expect(
+            within(
+                screen.getByRole("region", { name: SAMARBEIDSDIALOG }),
+            ).getByText("Færre korte fravær"),
+        ).toBeInTheDocument();
+    });
+
+    test("viser lagrede mål i hvert sitt kort når backend svarer med begge listene", async () => {
+        svarMedBeggeListene = true;
+        const sykefraværsdialog = await åpneSykefraværsdialog();
+        fyllUtMål(sykefraværsdialog, "KORTTIDSFRAVÆR", "6,5", "4");
+        await waitFor(() => expect(lagreKall).toHaveLength(1));
+        fireEvent.click(lukkKnapp(sykefraværsdialog));
+        await ventPåLukketDialog();
+
+        const samarbeidsdialog = await finnDialog(
+            { name: "Mål for samarbeidet" },
+            SAMARBEIDSDIALOGTITTEL,
+        );
+        await leggTilSamarbeidsmål(samarbeidsdialog, "Færre korte fravær");
+        fireEvent.click(lukkKnapp(samarbeidsdialog));
+        await ventPåLukketDialog();
+
+        expect(
+            within(
+                screen.getByRole("region", { name: SYKEFRAVÆRSDIALOG }),
+            ).getByRole("heading", { name: "Korttidsfravær" }),
         ).toBeInTheDocument();
         expect(
             within(
