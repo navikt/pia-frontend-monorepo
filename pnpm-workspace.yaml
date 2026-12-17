@@ -16,6 +16,9 @@ packageExtensions:
   '@navikt/aksel-icons@8.22.1':
     peerDependencies:
       react: '*'
+  '@navikt/aksel-icons@8.24.0':
+    peerDependencies:
+      react: '*'
 
 overrides:
   handlebars: '4.7.10'
