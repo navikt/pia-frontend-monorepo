@@ -26,7 +26,7 @@ overrides:
   proxy-addr: 2.0.8
   qs@>=6.7.0 <=6.16.0: 6.16.1
 
-packageExtensionsChecksum: sha256-PSPgMGJizogN3qWMIZCmpSCiJZGpRfatTo3yXz3acSU=
+packageExtensionsChecksum: sha256-0/sHrVMh96HKkBXnZXwtfMQBIuL6p+vv2u1nePlJVmY=
 
 importers:
 
@@ -3736,9 +3736,6 @@ packages:
     peerDependencies:
       next: '>=15.0.0'
       react: '>= 16.8.0'
-
-  core-js@3.50.0:
-    resolution: {integrity: sha512-BRWgOLKkFeCgRudR6zrs8p9XJZcE14grzKMMssoYrk6krtuEZ7MTKPIY5RzOnqsEKIR9kst7wNzphttraT+Yqw==}
 
   core-js@3.51.0:
     resolution: {integrity: sha512-7bDKx/5jm5MxzsXxc93g6Z2+4ZsuT/MddrfRmTDJNAkWsYWHU8EVNEsBiIEWnMAMCHMmRfUEjkuo3jeNBOIHRw==}
@@ -10190,7 +10187,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.10
       '@types/raf': 3.4.3
-      core-js: 3.50.0
+      core-js: 3.51.0
       raf: 3.4.1
       regenerator-runtime: 0.13.11
       rgbcolor: 1.0.1
@@ -10303,9 +10300,6 @@ snapshots:
       cookie: 1.1.1
       next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.5)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.109.0)
       react: 19.3.1
-
-  core-js@3.50.0:
-    optional: true
 
   core-js@3.51.0: {}
 
@@ -12351,7 +12345,7 @@ snapshots:
       fflate: 0.8.3
     optionalDependencies:
       canvg: 3.0.11
-      core-js: 3.50.0
+      core-js: 3.51.0
       dompurify: 3.5.0
       html2canvas: 1.4.1
 
