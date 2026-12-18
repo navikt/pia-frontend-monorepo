@@ -23,10 +23,10 @@ jobs:
     outputs:
       fia: ${{ steps.detect.outputs.fia }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           registry-url: https://npm.pkg.github.com
@@ -60,9 +60,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           registry-url: https://npm.pkg.github.com
@@ -103,9 +103,9 @@ jobs:
     outputs:
       image: ${{ steps.docker-push.outputs.image }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           registry-url: https://npm.pkg.github.com
@@ -160,9 +160,9 @@ jobs:
       group: deploy-fia-arbeidsgiver-frontend-${{ matrix.cluster }}-gcp
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Deploy application
-        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        uses: nais/deploy/actions/deploy@c9daf8cb60fe658773964ad6d548d92d441705c7 # v2
         env:
           CLUSTER: ${{ matrix.cluster }}-gcp
           RESOURCE: apps/fia-arbeidsgiver-frontend/.nais/nais.yaml
@@ -187,9 +187,9 @@ jobs:
       group: deploy-fia-arbeidsgiver-frontend-${{ matrix.cluster }}-gcp
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Deploy application
-        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        uses: nais/deploy/actions/deploy@c9daf8cb60fe658773964ad6d548d92d441705c7 # v2
         env:
           CLUSTER: ${{ matrix.cluster }}-gcp
           RESOURCE: apps/fia-arbeidsgiver-frontend/.nais/nais.yaml
@@ -232,9 +232,9 @@ jobs:
       group: deploy-fia-arbeidsgiver-frontend-dev-gcp
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Deploy application
-        uses: nais/deploy/actions/deploy@7b60caaded00332e9aa117a8342daa0876851dfe # v2
+        uses: nais/deploy/actions/deploy@c9daf8cb60fe658773964ad6d548d92d441705c7 # v2
         env:
           CLUSTER: dev-gcp
           RESOURCE: apps/fia-arbeidsgiver-frontend/.nais/nais.yaml
