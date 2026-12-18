@@ -131,8 +131,10 @@ const SAMARBEIDSDIALOG = "Mål for samarbeidet";
 const SAMARBEIDSDIALOGTITTEL = "Legg til mål for samarbeidet";
 const NYTT_SAMARBEIDSMÅL = "Nytt mål for samarbeidet";
 const SAMARBEIDSFELT = "Beskriv målet";
-const SYKEFRAVÆRSBESKRIVELSE = "Sett mål for reduksjon av sykefraværet";
-const SAMARBEIDSBESKRIVELSE = "Beskriv hva dere skal oppnå i samarbeidet";
+const SYKEFRAVÆRSBESKRIVELSE =
+    "Her kan du legge til ulike sykefraværsmål partene i samarbeidet ønsker å jobbe mot";
+const SAMARBEIDSBESKRIVELSE =
+    "Her kan du beskrive konkrete mål dere ønsker å oppnå gjennom samarbeidet";
 
 const finnDialog = async (
     knapp: { name: string; description?: string },
