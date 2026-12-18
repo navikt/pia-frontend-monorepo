@@ -102,9 +102,7 @@ jest.mock("src/api/lydia-api/plan", () => {
 
 jest.mock("src/api/lydia-api/spørreundersøkelse", () => {
     return {
-        ...jest.requireActual(
-            "src/api/lydia-api/spørreundersøkelse",
-        ),
+        ...jest.requireActual("src/api/lydia-api/spørreundersøkelse"),
         useHentSamarbeid: jest.fn(() => {
             return {
                 data: dummySamarbeid,
@@ -224,9 +222,7 @@ describe("NyVirksomhetsside", () => {
             name: "Sykefraværsstatistikk",
         });
 
-        await waitFor(() =>
-            expect(historikk).toHaveAttribute("tabindex", "0"),
-        );
+        await waitFor(() => expect(historikk).toHaveAttribute("tabindex", "0"));
         historikk.focus();
         fireEvent.keyDown(historikk, { key: "ArrowLeft" });
 
@@ -393,7 +389,7 @@ describe("NyVirksomhetsside", () => {
             await waitFor(() => expect(nyEvalueringKnapp).toBeEnabled());
         });
 
-        it("Gir ikke knapp for ny evaluering hvis det ikke finnes noen plan", async () => {
+        it("Deaktiverer ny evaluering hvis det ikke finnes noen plan", async () => {
             jest.mocked(useHarPlan).mockReturnValue({
                 harPlan: false,
                 lastet: true,
@@ -586,6 +582,41 @@ describe("NyVirksomhetsside", () => {
                     screen.getByRole("button", { name: "Ny evaluering" }),
                 ).toBeDisabled();
             });
+
+            it.each(["behovsvurdering", "evaluering"])(
+                "Forklarer hvorfor lesebruker ikke kan opprette en %s",
+                async (type) => {
+                    jest.mocked(useHentPlan).mockReturnValue({
+                        data: dummyPlan,
+                        loading: false,
+                        validating: false,
+                        mutate: jest.fn(),
+                        error: undefined,
+                    });
+                    render(
+                        <BrowserRouter>
+                            <NyVirksomhetsside />
+                        </BrowserRouter>,
+                    );
+                    fireEvent.click(
+                        screen.getByRole("link", {
+                            name: dummySamarbeid[1].navn as string,
+                        }),
+                    );
+                    fireEvent.click(
+                        screen.getByRole("tab", { name: "Kartlegginger" }),
+                    );
+
+                    const forklaring = `Du må være eier eller følger av saken for å opprette en ${type}`;
+                    fireEvent.focus(
+                        screen.getByRole("group", { name: forklaring }),
+                    );
+
+                    expect(
+                        await screen.findByRole("tooltip"),
+                    ).toHaveTextContent(forklaring);
+                },
+            );
 
             it("Gir ikke 'administrer'-knapp for lesebruker", () => {
                 render(

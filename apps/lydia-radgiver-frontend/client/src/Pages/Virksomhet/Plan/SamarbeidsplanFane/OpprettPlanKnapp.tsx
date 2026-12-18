@@ -13,6 +13,7 @@ import { isoDato } from "../../../../util/dato";
 import { IaSakProsess } from "../../../../domenetyper/iaSakProsess";
 import { loggModalÅpnet } from "../../../../util/analytics-klient";
 import { useHentSamarbeid } from "../../../../api/lydia-api/spørreundersøkelse";
+import { KnappMedTooltip } from "../../../../components/KnappMedTooltip/KnappMedTooltip";
 
 import styles from "../plan.module.scss";
 
@@ -146,21 +147,26 @@ export default function OpprettPlanKnapp({
 
     return (
         <>
-            <Button
-                size="medium"
-                iconPosition="left"
-                variant="primary"
-                icon={<PlusIcon />}
-                style={{ margin: "1rem 1rem 1rem 0", minWidth: "10.5rem" }}
-                onClick={() => {
-                    loggModalÅpnet("Opprett plan");
-                    setModalOpen(true);
-                }}
-                disabled={!(kanEndrePlan && sakErIRettStatus)}
-                loading={lasterPlan || validererPlan || harSendtNyPlan}
+            <KnappMedTooltip
+                deaktivert={!kanEndrePlan}
+                forklaring="Du må være eier eller følger av saken for å opprette en samarbeidsplan"
             >
-                Opprett plan
-            </Button>
+                <Button
+                    size="medium"
+                    iconPosition="left"
+                    variant="primary"
+                    icon={<PlusIcon />}
+                    style={{ margin: "1rem 1rem 1rem 0", minWidth: "10.5rem" }}
+                    onClick={() => {
+                        loggModalÅpnet("Opprett plan");
+                        setModalOpen(true);
+                    }}
+                    disabled={!(kanEndrePlan && sakErIRettStatus)}
+                    loading={lasterPlan || validererPlan || harSendtNyPlan}
+                >
+                    Opprett plan
+                </Button>
+            </KnappMedTooltip>
             <Modal
                 className={styles.opprettPlanModal}
                 open={modalOpen}

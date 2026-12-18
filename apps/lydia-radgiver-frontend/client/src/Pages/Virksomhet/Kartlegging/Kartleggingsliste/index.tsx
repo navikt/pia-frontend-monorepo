@@ -12,6 +12,7 @@ import Spørreundersøkelseliste from "../../../../components/Spørreundersøkel
 import { SpørreundersøkelseHeading } from "../../../../components/Spørreundersøkelse/SpørreundersøkelseHeading";
 import { VisHvisSamarbeidErÅpent } from "../../Samarbeid/SamarbeidContext";
 import OpprettNySpørreundersøkelseKnapp from "../../../../components/Spørreundersøkelse/OpprettNySpørreundersøkelseKnapp";
+import { KnappMedTooltip } from "../../../../components/KnappMedTooltip/KnappMedTooltip";
 import {
     SpørreundersøkelseType,
     SpørreundersøkelseTypeEnum,
@@ -115,44 +116,61 @@ function Innhold({
             <SpørreundersøkelseHeading samarbeid={gjeldendeSamarbeid}>
                 <VisHvisSamarbeidErÅpent>
                     <HStack gap="space-16">
-                        <OpprettNySpørreundersøkelseKnapp
-                            onClick={() =>
-                                opprettSpørreundersøkelseOgMuter(
+                        <KnappMedTooltip
+                            deaktivert={!kanEndreSpørreundersøkelser}
+                            forklaring="Du må være eier eller følger av saken for å opprette en behovsvurdering"
+                        >
+                            <OpprettNySpørreundersøkelseKnapp
+                                onClick={() =>
+                                    opprettSpørreundersøkelseOgMuter(
+                                        SpørreundersøkelseTypeEnum.enum
+                                            .BEHOVSVURDERING,
+                                    )
+                                }
+                                disabled={
+                                    !(
+                                        sakErIRettStatus &&
+                                        kanEndreSpørreundersøkelser
+                                    )
+                                }
+                                loading={false}
+                                type={
                                     SpørreundersøkelseTypeEnum.enum
-                                        .BEHOVSVURDERING,
-                                )
+                                        .BEHOVSVURDERING
+                                }
+                            />
+                        </KnappMedTooltip>
+                        <KnappMedTooltip
+                            deaktivert={
+                                !kanEndreSpørreundersøkelser &&
+                                samarbeidsplan !== undefined
                             }
-                            disabled={
-                                !(
-                                    sakErIRettStatus &&
-                                    kanEndreSpørreundersøkelser
-                                )
-                            }
-                            loading={false}
-                            type={
-                                SpørreundersøkelseTypeEnum.enum.BEHOVSVURDERING
-                            }
-                        />
-                        <OpprettNySpørreundersøkelseKnapp
-                            onClick={() =>
-                                opprettSpørreundersøkelseOgMuter(
-                                    SpørreundersøkelseTypeEnum.enum.EVALUERING,
-                                )
-                            }
-                            disabled={
-                                !(
-                                    sakErIRettStatus &&
-                                    kanEndreSpørreundersøkelser
-                                ) || samarbeidsplan === undefined
-                            }
-                            loading={false}
-                            type={SpørreundersøkelseTypeEnum.enum.EVALUERING}
-                            disabledTooltipTekst={
-                                samarbeidsplan === undefined
-                                    ? "Det må være en samarbeidsplan for å opprette evaluering"
-                                    : undefined
-                            }
-                        />
+                            forklaring="Du må være eier eller følger av saken for å opprette en evaluering"
+                        >
+                            <OpprettNySpørreundersøkelseKnapp
+                                onClick={() =>
+                                    opprettSpørreundersøkelseOgMuter(
+                                        SpørreundersøkelseTypeEnum.enum
+                                            .EVALUERING,
+                                    )
+                                }
+                                disabled={
+                                    !(
+                                        sakErIRettStatus &&
+                                        kanEndreSpørreundersøkelser
+                                    ) || samarbeidsplan === undefined
+                                }
+                                loading={false}
+                                type={
+                                    SpørreundersøkelseTypeEnum.enum.EVALUERING
+                                }
+                                disabledTooltipTekst={
+                                    samarbeidsplan === undefined
+                                        ? "Det må være en samarbeidsplan for å opprette en evaluering"
+                                        : undefined
+                                }
+                            />
+                        </KnappMedTooltip>
                     </HStack>
                 </VisHvisSamarbeidErÅpent>
             </SpørreundersøkelseHeading>
