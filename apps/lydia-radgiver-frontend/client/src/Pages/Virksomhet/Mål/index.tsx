@@ -77,27 +77,23 @@ export default function MålInnhold({
         : undefined;
 
     const lagreSykefravær = async (liste: Sykefraværsmål[]) => {
-        const lagret = (
-            await lagreSykefraværsmål(
-                iaSak.orgnr,
-                iaSak.saksnummer,
-                samarbeid.id,
-                liste,
-            )
-        ).sykefraværsmål;
+        const lagret = await lagreSykefraværsmål(
+            iaSak.orgnr,
+            iaSak.saksnummer,
+            samarbeid.id,
+            liste,
+        );
         await mutateSykefraværsmål(lagret, { revalidate: false });
         return lagret;
     };
 
     const lagreSamarbeid = async (liste: Samarbeidsmål[]) => {
-        const lagret = (
-            await lagreSamarbeidsmål(
-                iaSak.orgnr,
-                iaSak.saksnummer,
-                samarbeid.id,
-                liste,
-            )
-        ).samarbeidsmål;
+        const lagret = await lagreSamarbeidsmål(
+            iaSak.orgnr,
+            iaSak.saksnummer,
+            samarbeid.id,
+            liste,
+        );
         await mutateSamarbeidsmål(lagret, { revalidate: false });
         return lagret;
     };
