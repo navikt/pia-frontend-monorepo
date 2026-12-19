@@ -21,7 +21,7 @@ export function Sykefraværsmåloversikt({
     return (
         <Måltypekort
             tittel="Mål for sykefraværet"
-            beskrivelse="Sett mål for reduksjon av sykefraværet"
+            beskrivelse="Her kan du legge til ulike sykefraværsmål partene i samarbeidet ønsker å jobbe mot"
             leggTilTekst="Mål for sykefraværet"
             harMål={sykefraværsmål.length > 0}
             onÅpneDialog={onÅpneDialog}
