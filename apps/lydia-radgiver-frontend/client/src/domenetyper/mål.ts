@@ -30,10 +30,3 @@ export const SamarbeidsmålSchema = z.object({
 });
 
 export type Samarbeidsmål = z.infer<typeof SamarbeidsmålSchema>;
-
-export const MålSchema = z.object({
-    sykefraværsmål: z.array(SykefraværsmålSchema),
-    samarbeidsmål: z.array(SamarbeidsmålSchema),
-});
-
-export type Mål = z.infer<typeof MålSchema>;

@@ -1,6 +1,4 @@
-import { z } from "zod/v4";
 import {
-    MålSchema,
     Samarbeidsmål,
     SamarbeidsmålSchema,
     Sykefraværsmål,
@@ -11,18 +9,6 @@ import { nyFlytApiBasePath } from "./paths";
 
 const målPath = (orgnummer: string, saksnummer: string, samarbeidId: number) =>
     `${nyFlytApiBasePath}/virksomhet/${orgnummer}/samarbeidsperiode/${saksnummer}/samarbeid/${samarbeidId}/maal`;
-
-// Midlertidig: lydia-api svarer på PUT med begge listene (MålSchema) til lydia-api#367 er ute,
-// og deretter med bare listen som ble lagret. Fjern MålSchema-delen når backend er deployet.
-const LagredeSykefraværsmålSchema = z.union([
-    SykefraværsmålSchema.array(),
-    MålSchema.transform((mål) => mål.sykefraværsmål),
-]);
-
-const LagredeSamarbeidsmålSchema = z.union([
-    SamarbeidsmålSchema.array(),
-    MålSchema.transform((mål) => mål.samarbeidsmål),
-]);
 
 export const useHentSykefraværsmål = (
     orgnummer: string,
@@ -56,7 +42,7 @@ export const lagreSykefraværsmål = (
 ): Promise<Sykefraværsmål[]> =>
     put(
         `${målPath(orgnummer, saksnummer, samarbeidId)}/sykefravaersmaal`,
-        LagredeSykefraværsmålSchema,
+        SykefraværsmålSchema.array(),
         sykefraværsmål,
     );
 
@@ -68,6 +54,6 @@ export const lagreSamarbeidsmål = (
 ): Promise<Samarbeidsmål[]> =>
     put(
         `${målPath(orgnummer, saksnummer, samarbeidId)}/samarbeidsmaal`,
-        LagredeSamarbeidsmålSchema,
+        SamarbeidsmålSchema.array(),
         samarbeidsmål,
     );
