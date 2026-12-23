@@ -6,7 +6,6 @@ import {
 } from "../../../domenetyper/domenetyper";
 import { IaSakProsess } from "../../../domenetyper/iaSakProsess";
 import {
-    BodyLong,
     BodyShort,
     Box,
     Button,
@@ -78,29 +77,23 @@ export default function Aktivitetsplan({
                     />
                 </Tooltip>
             </HStack>
-            <BodyLong>
+            <BodyShort spacing>
                 Her vises alle planlagte og gjennomførte møter i samarbeidet
-            </BodyLong>
-            <Box
-                as="section"
-                aria-labelledby={aktivitetsoverskriftId}
-                tabIndex={sorterteMøter.length ? 0 : undefined}
-                className={styles.salesforceAktiviteterBoks}
-                background={"default"}
-                borderColor={"neutral-subtle"}
-                borderWidth={"1"}
-                borderRadius={"8"}
-                padding={"space-24"}
-            >
-                {!sorterteMøter.length ? (
-                    <>
-                        <Heading size={"small"}>Aktivitetsplan</Heading>
-                        <BodyShort style={{ marginBottom: "24px" }}>
-                            Aktiviteter importeres automatisk fra Salesforce
-                        </BodyShort>
-                        <em>Ingen aktiviteter planlagt</em>
-                    </>
-                ) : (
+            </BodyShort>
+            {!sorterteMøter.length ? (
+                <em>Ingen planlagte møter</em>
+            ) : (
+                <Box
+                    as="section"
+                    aria-labelledby={aktivitetsoverskriftId}
+                    tabIndex={0}
+                    className={styles.salesforceAktiviteterBoks}
+                    background={"default"}
+                    borderColor={"neutral-subtle"}
+                    borderWidth={"1"}
+                    borderRadius={"8"}
+                    padding={"space-24"}
+                >
                     <VStack gap={"space-48"}>
                         <div>
                             <HStack
@@ -163,8 +156,8 @@ export default function Aktivitetsplan({
                             </tbody>
                         </table>
                     </VStack>
-                )}
-            </Box>
+                </Box>
+            )}
         </Box>
     );
 }
