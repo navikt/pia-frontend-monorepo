@@ -23,8 +23,7 @@ export function Måloversikt({ children }: { children: React.ReactNode }) {
     );
 }
 
-// Starter åpent hver gang fanen vises. Uten onÅpneDialog vises ingen knapper.
-// «Rediger» ligger i headeren og vises bare når måltypen har mål.
+
 // Mens målene lastes eller ikke kunne hentes, vises ingen knapper.
 export function Måltypekort({
     tittel,
@@ -76,7 +75,7 @@ export function Måltypekort({
                             >
                                 <Button
                                     data-color="accent"
-                                    variant="primary"
+                                    variant="secondary"
                                     size="small"
                                     icon={<PencilIcon aria-hidden />}
                                     onClick={onÅpneDialog}

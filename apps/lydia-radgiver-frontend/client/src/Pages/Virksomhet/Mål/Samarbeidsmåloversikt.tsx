@@ -20,7 +20,7 @@ export function Samarbeidsmåloversikt({
     return (
         <Måltypekort
             tittel="Mål for samarbeidet"
-            beskrivelse="Beskriv hva dere skal oppnå i samarbeidet"
+            beskrivelse="Her kan du beskrive konkrete mål dere ønsker å oppnå gjennom samarbeidet"
             leggTilTekst="Mål for samarbeidet"
             harMål={samarbeidsmål.length > 0}
             onÅpneDialog={onÅpneDialog}
