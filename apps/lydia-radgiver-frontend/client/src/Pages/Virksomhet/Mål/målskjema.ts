@@ -2,14 +2,13 @@ import { lokalDato } from "../../../util/dato";
 import { PersonopplysningssjekkResultat } from "../../../api/lydia-api/personopplysningssjekk";
 import {
     Samarbeidsmål,
-    Mål,
     SYKEFRAVÆRSMÅLTYPER,
     Sykefraværsmål,
     Sykefraværsmåltype,
 } from "../../../domenetyper/mål";
 
 export { SYKEFRAVÆRSMÅLTYPER };
-export type { Samarbeidsmål, Mål, Sykefraværsmål, Sykefraværsmåltype };
+export type { Samarbeidsmål, Sykefraværsmål, Sykefraværsmåltype };
 
 export const MAKS_ANTALL_TEGN_I_MÅL = 140;
 
