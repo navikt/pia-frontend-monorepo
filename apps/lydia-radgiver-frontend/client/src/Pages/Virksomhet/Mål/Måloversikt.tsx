@@ -6,10 +6,10 @@ import {
     Heading,
     HStack,
     Loader,
-    Tooltip,
     VStack,
 } from "@navikt/ds-react";
 import { PencilIcon, PlusIcon } from "@navikt/aksel-icons";
+import { KnappMedTooltip } from "../../../components/KnappMedTooltip/KnappMedTooltip";
 import styles from "./mål.module.scss";
 
 export function Måloversikt({ children }: { children: React.ReactNode }) {
@@ -70,7 +70,7 @@ export function Måltypekort({
                     </div>
                     {visKnapper && harMål && (
                         <div className={styles.headerknapp}>
-                            <MålknappMedTooltip
+                            <KnappMedTooltip
                                 deaktivert={deaktivert}
                                 forklaring={`Du må være eier eller følger for å redigere ${tittel.toLowerCase()}`}
                             >
@@ -86,7 +86,7 @@ export function Måltypekort({
                                 >
                                     Rediger
                                 </Button>
-                            </MålknappMedTooltip>
+                            </KnappMedTooltip>
                         </div>
                     )}
                 </HStack>
@@ -100,7 +100,7 @@ export function Måltypekort({
                     children
                 ) : (
                     visKnapper && (
-                        <MålknappMedTooltip
+                        <KnappMedTooltip
                             deaktivert={deaktivert}
                             forklaring={`Du må være eier eller følger for å opprette ${tittel.toLowerCase()}`}
                         >
@@ -114,32 +114,10 @@ export function Måltypekort({
                             >
                                 {leggTilTekst}
                             </Button>
-                        </MålknappMedTooltip>
+                        </KnappMedTooltip>
                     )
                 )}
             </ExpansionCard.Content>
         </ExpansionCard>
-    );
-}
-
-function MålknappMedTooltip({
-    deaktivert,
-    forklaring,
-    children,
-}: {
-    deaktivert: boolean;
-    forklaring: string;
-    children: React.ReactElement;
-}) {
-    if (!deaktivert) {
-        return children;
-    }
-
-    return (
-        <Tooltip content={forklaring}>
-            <span className={styles.maalknappTooltip} role="group" tabIndex={0}>
-                {children}
-            </span>
-        </Tooltip>
     );
 }

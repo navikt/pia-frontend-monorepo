@@ -1,0 +1,8 @@
+.utloser {
+    display: inline-flex;
+    cursor: not-allowed;
+
+    > button:disabled {
+        pointer-events: none;
+    }
+}

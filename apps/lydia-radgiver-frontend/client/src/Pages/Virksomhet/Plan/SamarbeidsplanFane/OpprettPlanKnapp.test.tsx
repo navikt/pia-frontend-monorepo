@@ -145,6 +145,17 @@ describe("OpprettPlanKnapp", () => {
         ).toBeDisabled();
     });
 
+    test("forklarer hvorfor brukeren ikke kan opprette en samarbeidsplan", async () => {
+        renderKnapp({ kanEndrePlan: false });
+        const forklaring =
+            "Du må være eier eller følger av saken for å opprette en samarbeidsplan";
+        fireEvent.focus(screen.getByRole("group", { name: forklaring }));
+
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(
+            forklaring,
+        );
+    });
+
     test("knappen er deaktivert når sakErIRettStatus er false", () => {
         renderKnapp({ sakErIRettStatus: false });
         expect(
